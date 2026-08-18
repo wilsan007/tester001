@@ -1,0 +1,119 @@
+# =============================================================================
+# WF_SYSTEM_IMPROVEMENT — Clause 10.3
+#   FR : « Amélioration continue du SMQ »
+#   EN : "Continual improvement of the QMS"
+# =============================================================================
+id: WF_SYSTEM_IMPROVEMENT
+name:
+  fr: Amélioration continue du système
+  en: Continual system improvement
+standard_clause: "10.3"
+version: 1
+owner_role: quality_manager
+frequency: annual
+
+actions:
+  - action_id: ACT_SYS_001
+    title:
+      fr: Évaluer l'amélioration continue du système de management
+      en: Evaluate the continual improvement of the management system
+    objective:
+      fr: Vérifier que la performance du SMQ progresse et arbitrer les priorités
+      en: Verify that QMS performance is progressing and arbitrate priorities
+    assigned_role: quality_manager
+    evidence_required: [value, document, approval]
+
+    steps:
+      - step_id: ST_SYS_001_01
+        sequence: 1
+        title:
+          fr: Mesurer la progression de la performance
+          en: Measure the performance progression
+        instruction:
+          fr: >-
+            Saisissez la variation de l'indicateur de performance principal par
+            rapport à l'exercice précédent, en points de pourcentage.
+          en: >-
+            Enter the change in the main performance indicator compared with the
+            previous year, in percentage points.
+        step_type: number_input
+        unit: "pt"
+        required: true
+        validation_rule: range:-100..100
+        evidence_requirement: value
+        ai_guidance:
+          enabled: true
+          prompt_template: SYSTEM_IMPROVEMENT
+          context_sources: [indicator_history, objectives, management_review_history]
+        guardrails:
+          - id: SYS_PERFORMANCE_REGRESSION
+            condition: value < 0
+            action: require_justification
+            min_length: 80
+            message:
+              fr: >-
+                Une performance en recul doit être expliquée et donner lieu à un
+                plan d'amélioration présenté en revue de direction.
+              en: >-
+                Declining performance must be explained and lead to an improvement
+                plan presented at the management review.
+
+      - step_id: ST_SYS_001_02
+        sequence: 2
+        title:
+          fr: Identifier les besoins et opportunités du système
+          en: Identify system needs and opportunities
+        instruction:
+          fr: >-
+            Listez les besoins d'évolution du système, y compris ceux liés aux
+            technologies émergentes et à la digitalisation des processus.
+          en: >-
+            List the system's development needs, including those linked to
+            emerging technologies and process digitalisation.
+        step_type: text_input
+        required: true
+        validation_rule: min_length:80
+        evidence_requirement: document
+        ai_guidance:
+          enabled: true
+          prompt_template: SYSTEM_IMPROVEMENT
+          context_sources: [improvement_register, management_review_history, process_list]
+
+      - step_id: ST_SYS_001_03
+        sequence: 3
+        title:
+          fr: Arbitrer les priorités de l'exercice
+          en: Arbitrate the year's priorities
+        instruction:
+          fr: >-
+            Indiquez les priorités retenues, leur responsable et l'échéance
+            associée.
+          en: >-
+            State the priorities retained, their owner and the associated
+            deadline.
+        step_type: text_input
+        required: true
+        validation_rule: min_length:60
+        evidence_requirement: document
+
+      - step_id: ST_SYS_001_04
+        sequence: 4
+        title:
+          fr: Valider le plan d'amélioration
+          en: Approve the improvement plan
+        instruction:
+          fr: Approuvez le plan d'amélioration continue du système.
+          en: Approve the continual system improvement plan.
+        step_type: approval
+        choices: [approuve, rejete]
+        choice_labels:
+          approuve:
+            fr: Approuvé
+            en: Approved
+          rejete:
+            fr: Rejeté
+            en: Rejected
+        required: true
+        approver_role: quality_manager
+        segregation_of_duties: true
+        evidence_requirement: approval

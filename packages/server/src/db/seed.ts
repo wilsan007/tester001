@@ -1,4 +1,4 @@
-import type { ActionInstance, UserProfile } from '@cep/shared';
+import { CLAUSE_WORKFLOW_MAP, type ActionInstance, type UserProfile } from '@cep/shared';
 import { Store } from './store.js';
 import type { WorkflowRegistry } from '../workflows/registry.js';
 
@@ -20,6 +20,8 @@ export const USER_MARIE = '11111111-1111-4111-8111-1111111111b1'; // opératrice
 export const USER_CLAIRE = '11111111-1111-4111-8111-1111111111b2'; // responsable qualité, Demo
 export const USER_PAUL = '11111111-1111-4111-8111-1111111111b3'; // process owner, Demo
 export const USER_SOFIA = '11111111-1111-4111-8111-1111111111b4'; // directrice de site, Demo
+export const USER_HUGO = '11111111-1111-4111-8111-1111111111b5'; // contrôleur documentaire, Demo
+export const USER_LEILA = '11111111-1111-4111-8111-1111111111b6'; // auditrice interne, Demo
 export const USER_PIERRE = '22222222-2222-4222-8222-2222222222b1'; // opérateur, tenant Beta
 
 const now = () => new Date().toISOString();
@@ -70,6 +72,8 @@ export function seedStore(store: Store, registry: WorkflowRegistry): Store {
     user({ id: USER_CLAIRE, tenantId: DEMO_TENANT_ID, fullName: 'Claire Nguyen', email: 'claire@demo.test', role: 'quality_manager', siteId: DEMO_SITE_ID, departmentId: null }),
     user({ id: USER_PAUL, tenantId: DEMO_TENANT_ID, fullName: 'Paul Ferreira', email: 'paul@demo.test', role: 'process_owner', siteId: DEMO_SITE_ID, departmentId: null }),
     user({ id: USER_SOFIA, tenantId: DEMO_TENANT_ID, fullName: 'Sofia Diallo', email: 'sofia@demo.test', role: 'site_manager', siteId: DEMO_SITE_ID, departmentId: null }),
+    user({ id: USER_HUGO, tenantId: DEMO_TENANT_ID, fullName: 'Hugo Marchand', email: 'hugo@demo.test', role: 'document_controller', siteId: DEMO_SITE_ID, departmentId: null }),
+    user({ id: USER_LEILA, tenantId: DEMO_TENANT_ID, fullName: 'Leïla Bensaïd', email: 'leila@demo.test', role: 'lead_auditor', siteId: DEMO_SITE_ID, departmentId: null }),
     user({ id: USER_PIERRE, tenantId: BETA_TENANT_ID, fullName: 'Pierre Ancel', email: 'pierre@beta.test', role: 'operator', siteId: BETA_SITE_ID, departmentId: null }),
   ];
   for (const profile of users) store.users.set(profile.id, profile);
@@ -84,36 +88,23 @@ export function seedStore(store: Store, registry: WorkflowRegistry): Store {
   });
 
   // Exigences : reformulations opérationnelles internes, jamais le texte ISO.
+  //
+  // Elles sont dérivées de la table de correspondance clauses → workflows, qui
+  // est déjà la reformulation bilingue interne du référentiel. Les 28 clauses
+  // sont couvertes, ce qui permet de rattacher chaque preuve à une exigence.
   const requirementIds: Record<string, string> = {};
-  const clauses: Array<[string, string, string]> = [
-    ['4.1',
-      'Documenter les enjeux internes et externes du système de management',
-      'Document the internal and external issues of the management system'],
-    ['5.1',
-      "Apporter la preuve de l'engagement de la direction et de la culture qualité",
-      'Provide evidence of leadership commitment and of the quality culture'],
-    ['6.1',
-      'Tenir à jour un registre des risques et opportunités évalué',
-      'Maintain an assessed risk and opportunity register'],
-    ['8.5',
-      'Maîtriser les paramètres de production et en conserver la preuve',
-      'Control production parameters and retain the evidence'],
-    ['8.7',
-      'Identifier, isoler et statuer sur toute sortie non conforme',
-      'Identify, quarantine and decide on every nonconforming output'],
-    ['10.2',
-      "Éliminer la cause racine et vérifier l'efficacité des actions correctives",
-      'Eliminate the root cause and verify corrective action effectiveness'],
-  ];
-  clauses.forEach(([clause, fr, en], index) => {
-    const id = `11111111-1111-4111-8111-11111111d0${index + 1}`;
-    requirementIds[clause!] = id;
+  CLAUSE_WORKFLOW_MAP.forEach((entry, index) => {
+    const id = `11111111-1111-4111-8111-1111111d${String(index).padStart(4, '0')}`;
+    requirementIds[entry.clause] = id;
     store.requirements.set(id, {
       id,
       tenantId: DEMO_TENANT_ID,
       standard: 'ISO9001',
-      clause: clause!,
-      operationalRequirement: { fr: fr!, en: en! },
+      clause: entry.clause,
+      operationalRequirement: {
+        fr: `${entry.title.fr} — ${entry.operationalActions.map((action) => action.fr).join(', ')}`,
+        en: `${entry.title.en} — ${entry.operationalActions.map((action) => action.en).join(', ')}`,
+      },
     });
   });
 
@@ -182,6 +173,57 @@ export function seedStore(store: Store, registry: WorkflowRegistry): Store {
     ['policy', 'POL-QUAL-V4',
       'Politique qualité version 4, approuvée en janvier',
       'Quality policy version 4, approved in January'],
+    ['stakeholders', 'PI-2026-01',
+      'Clients B2B, douane export, mairie, organisme certificateur',
+      'B2B customers, export customs, town council, certification body'],
+    ['scope', 'PERIM-2026',
+      'Périmètre : site de Saint-Just, affinage et conditionnement, hors transport aval',
+      'Scope: Saint-Just site, ripening and packaging, excluding downstream transport'],
+    ['raci', 'RACI-2026',
+      'Quatre processus, quatre propriétaires désignés ; deux postes critiques sans suppléant',
+      'Four processes, four designated owners; two critical positions without a backup'],
+    ['objectives', 'OBJ-2026',
+      'Réduire le taux de non-conformité sous 5 %, satisfaction client au-dessus de 7 sur 10',
+      'Cut the nonconformity rate below 5%, keep customer satisfaction above 7 out of 10'],
+    ['indicator_history', 'IND-2025-S2',
+      'Taux de NC : 6,1 % puis 5,4 % ; satisfaction client : 6,8 sur 10',
+      'NC rate: 6.1% then 5.4%; customer satisfaction: 6.8 out of 10'],
+    ['resource_plan', 'RES-2026',
+      'Deux recrutements prévus en production, renouvellement du groupe froid budgété',
+      'Two production hires planned, refrigeration unit replacement budgeted'],
+    ['competency_matrix', 'COMP-2026',
+      'Trois postes critiques sans doublure : réglage machine, veille réglementaire, export',
+      'Three critical positions without a backup: machine setting, regulatory watch, export'],
+    ['training_history', 'FORM-2025',
+      'Formation hygiène suivie par 38 employés, module traçabilité reporté',
+      'Hygiene training completed by 38 employees, traceability module postponed'],
+    ['document_register', 'DOC-REG-2026',
+      'Procédure PR-CONF-02 version 3 approuvée, instruction IT-LOT-01 en révision',
+      'Procedure PR-CONF-02 version 3 approved, work instruction IT-LOT-01 under revision'],
+    ['communication_plan', 'COM-2026',
+      'Brief qualité mensuel, affichage des indicateurs en salle de pause',
+      'Monthly quality briefing, indicators displayed in the break room'],
+    ['change_requests', 'CHG-2026-004',
+      'Changement de fournisseur de ferments en cours d’instruction',
+      'Change of culture supplier currently under assessment'],
+    ['design_inputs', 'CONC-2026-002',
+      'Nouvelle recette affinage court : exigences de texture et de durée de vie',
+      'New short-ripening recipe: texture and shelf-life requirements'],
+    ['supplier_register', 'FOU-2026',
+      'Quatre fournisseurs au panel ; un sous surveillance renforcée depuis mars',
+      'Four suppliers in the panel; one under enhanced monitoring since March'],
+    ['release_criteria', 'LIB-2026',
+      'Contrôles de production complets, traçabilité amont et aval, bulletin d’analyse joint',
+      'Complete production controls, upstream and downstream traceability, analysis report attached'],
+    ['audit_plan', 'AUDIT-2026',
+      'Programme annuel : production au deuxième trimestre, achats au quatrième',
+      'Annual programme: production in Q2, purchasing in Q4'],
+    ['management_review_history', 'RDD-2025',
+      'Décisions 2025 : renforcer la traçabilité amont, budgéter le groupe froid',
+      '2025 decisions: strengthen upstream traceability, budget the refrigeration unit'],
+    ['improvement_register', 'AMEL-2026',
+      'Deux opportunités ouvertes : automatisation des relevés, refonte de l’étiquetage',
+      'Two open opportunities: automated readings, labelling redesign'],
   ];
   contextSeeds.forEach(([sourceKey, reference, fr, en], index) => {
     const id = `11111111-1111-4111-8111-1111111f${String(index).padStart(4, '0')}`;
@@ -210,6 +252,13 @@ export function seedStore(store: Store, registry: WorkflowRegistry): Store {
     { id: '11111111-1111-4111-8111-11111111aa03', tenantId: DEMO_TENANT_ID, siteId: DEMO_SITE_ID, workflowKey: 'WF_LEADERSHIP_REVIEW', actionDefinitionId: 'ACT_LEAD_001', assignedTo: USER_SOFIA, dueInDays: 14, processId: null },
     { id: '11111111-1111-4111-8111-11111111aa04', tenantId: DEMO_TENANT_ID, siteId: DEMO_SITE_ID, workflowKey: 'WF_RISK_OPPORTUNITY', actionDefinitionId: 'ACT_RISK_001', assignedTo: USER_PAUL, dueInDays: 30, processId },
     { id: '11111111-1111-4111-8111-11111111aa05', tenantId: DEMO_TENANT_ID, siteId: DEMO_SITE_ID, workflowKey: 'WF_NC_HANDLING', actionDefinitionId: 'ACT_NC_001', assignedTo: USER_MARIE, dueInDays: 2, processId },
+    { id: '11111111-1111-4111-8111-11111111aa06', tenantId: DEMO_TENANT_ID, siteId: DEMO_SITE_ID, workflowKey: 'WF_DOCUMENT_CONTROL', actionDefinitionId: 'ACT_DOC_001', assignedTo: USER_HUGO, dueInDays: 5, processId },
+    { id: '11111111-1111-4111-8111-11111111aa07', tenantId: DEMO_TENANT_ID, siteId: DEMO_SITE_ID, workflowKey: 'WF_INTERNAL_AUDIT', actionDefinitionId: 'ACT_AUDIT_001', assignedTo: USER_LEILA, dueInDays: 45, processId },
+    { id: '11111111-1111-4111-8111-11111111aa08', tenantId: DEMO_TENANT_ID, siteId: DEMO_SITE_ID, workflowKey: 'WF_COMPETENCY_MANAGEMENT', actionDefinitionId: 'ACT_COMP_001', assignedTo: USER_SOFIA, dueInDays: 60, processId: null },
+    { id: '11111111-1111-4111-8111-11111111aa09', tenantId: DEMO_TENANT_ID, siteId: DEMO_SITE_ID, workflowKey: 'WF_MONITORING_ANALYSIS', actionDefinitionId: 'ACT_MON_001', assignedTo: USER_CLAIRE, dueInDays: 7, processId },
+    { id: '11111111-1111-4111-8111-11111111aa10', tenantId: DEMO_TENANT_ID, siteId: DEMO_SITE_ID, workflowKey: 'WF_MANAGEMENT_REVIEW', actionDefinitionId: 'ACT_MR_001', assignedTo: USER_SOFIA, dueInDays: 90, processId: null },
+    { id: '11111111-1111-4111-8111-11111111aa11', tenantId: DEMO_TENANT_ID, siteId: DEMO_SITE_ID, workflowKey: 'WF_SUPPLIER_CONTROL', actionDefinitionId: 'ACT_SUP_001', assignedTo: USER_PAUL, dueInDays: 40, processId },
+    { id: '11111111-1111-4111-8111-11111111aa12', tenantId: DEMO_TENANT_ID, siteId: DEMO_SITE_ID, workflowKey: 'WF_RELEASE_CONTROL', actionDefinitionId: 'ACT_REL_001', assignedTo: USER_CLAIRE, dueInDays: 2, processId },
     // Action du tenant Beta : cible des tentatives d'accès inter-tenant.
     { id: '22222222-2222-4222-8222-22222222aa01', tenantId: BETA_TENANT_ID, siteId: BETA_SITE_ID, workflowKey: 'WF_PRODUCTION_CONTROL', actionDefinitionId: 'ACT_PROD_001', assignedTo: USER_PIERRE, dueInDays: 1, processId: null },
   ];

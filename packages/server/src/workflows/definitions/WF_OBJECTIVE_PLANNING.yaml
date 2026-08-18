@@ -1,0 +1,117 @@
+# =============================================================================
+# WF_OBJECTIVE_PLANNING — Clause 6.2
+#   FR : « Objectifs qualité »
+#   EN : "Quality objectives"
+# Décomposition décrite au §4.3.2 de la spécification.
+# =============================================================================
+id: WF_OBJECTIVE_PLANNING
+name:
+  fr: Planification des objectifs qualité
+  en: Quality objective planning
+standard_clause: "6.2"
+version: 1
+owner_role: quality_manager
+frequency: annual
+
+actions:
+  - action_id: ACT_OBJ_001
+    title:
+      fr: Définir un objectif qualité mesurable
+      en: Define a measurable quality objective
+    objective:
+      fr: Traduire la politique qualité en objectifs suivis par des indicateurs
+      en: Translate the quality policy into objectives tracked by indicators
+    assigned_role: process_owner
+    evidence_required: [document, approval]
+
+    steps:
+      - step_id: ST_OBJ_001_01
+        sequence: 1
+        title:
+          fr: Vérifier l'alignement sur la politique qualité
+          en: Check alignment with the quality policy
+        instruction:
+          fr: >-
+            Énoncez l'objectif et expliquez en quoi il contribue à la politique
+            qualité en vigueur.
+          en: >-
+            State the objective and explain how it contributes to the quality
+            policy in force.
+        step_type: text_input
+        required: true
+        validation_rule: min_length:60
+        evidence_requirement: document
+        ai_guidance:
+          enabled: true
+          prompt_template: OBJECTIVE_SMART
+          context_sources: [policy, objectives, indicator_history]
+
+      - step_id: ST_OBJ_001_02
+        sequence: 2
+        title:
+          fr: Nommer l'indicateur de suivi
+          en: Name the tracking indicator
+        instruction:
+          fr: >-
+            Indiquez l'indicateur qui mesurera l'atteinte de l'objectif et sa
+            source de données.
+          en: >-
+            State the indicator that will measure achievement of the objective
+            and its data source.
+        step_type: text_input
+        required: true
+        validation_rule: min_length:20
+        evidence_requirement: auto_save
+        ai_guidance:
+          enabled: true
+          prompt_template: OBJECTIVE_SMART
+          context_sources: [indicator_history]
+
+      - step_id: ST_OBJ_001_03
+        sequence: 3
+        title:
+          fr: Saisir la valeur cible
+          en: Enter the target value
+        instruction:
+          fr: >-
+            Saisissez la valeur cible retenue par l'organisation pour l'indicateur.
+          en: >-
+            Enter the target value set by the organisation for the indicator.
+        step_type: number_input
+        required: true
+        validation_rule: range:0..100000
+        evidence_requirement: value
+
+      - step_id: ST_OBJ_001_04
+        sequence: 4
+        title:
+          fr: Fixer l'échéance
+          en: Set the deadline
+        instruction:
+          fr: Indiquez la date à laquelle l'objectif doit être atteint.
+          en: State the date by which the objective must be achieved.
+        step_type: date
+        required: true
+        evidence_requirement: auto_save
+
+      - step_id: ST_OBJ_001_05
+        sequence: 5
+        title:
+          fr: Valider l'objectif
+          en: Approve the objective
+        instruction:
+          fr: Approuvez l'objectif et son plan de suivi.
+          en: Approve the objective and its follow-up plan.
+        step_type: approval
+        choices: [approuve, rejete]
+        choice_labels:
+          approuve:
+            fr: Approuvé
+            en: Approved
+          rejete:
+            fr: Rejeté
+            en: Rejected
+        required: true
+        approver_role: quality_manager
+        segregation_of_duties: true
+        evidence_requirement: approval

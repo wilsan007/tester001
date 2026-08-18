@@ -1,0 +1,107 @@
+# =============================================================================
+# WF_AWARENESS_PROGRAM — Clause 7.3
+#   FR : « Prise de conscience »
+#   EN : "Awareness"
+# Décomposition décrite au §4.4.2 : la prise de conscience est élargie à la
+# culture qualité et au comportement éthique.
+# =============================================================================
+id: WF_AWARENESS_PROGRAM
+name:
+  fr: Programme de prise de conscience
+  en: Awareness programme
+standard_clause: "7.3"
+version: 1
+owner_role: site_manager
+frequency: monthly
+
+actions:
+  - action_id: ACT_AWARE_001
+    title:
+      fr: Vérifier la prise de conscience du personnel
+      en: Verify staff awareness
+    objective:
+      fr: Documenter la sensibilisation à la qualité, à l'éthique et aux conséquences des écarts
+      en: Document awareness of quality, ethics and the consequences of deviations
+    assigned_role: site_manager
+    evidence_required: [photo, document]
+
+    steps:
+      - step_id: ST_AWARE_001_01
+        sequence: 1
+        title:
+          fr: Documenter l'activité de sensibilisation
+          en: Document the awareness activity
+        instruction:
+          fr: >-
+            Décrivez l'activité menée sur la période : brief qualité, affichage
+            d'un indicateur, retour d'expérience sur une non-conformité.
+          en: >-
+            Describe the activity carried out during the period: quality
+            briefing, indicator display, feedback on a nonconformity.
+        step_type: text_input
+        required: true
+        validation_rule: min_length:50
+        evidence_requirement: document
+        ai_guidance:
+          enabled: true
+          prompt_template: AWARENESS_ACTIVITY
+          context_sources: [awareness_history, recent_nc, policy]
+
+      - step_id: ST_AWARE_001_02
+        sequence: 2
+        title:
+          fr: Joindre la preuve de participation
+          en: Attach the attendance evidence
+        instruction:
+          fr: Photographiez la feuille de présence ou l'affichage réalisé.
+          en: Photograph the attendance sheet or the display put up.
+        step_type: photo
+        required: true
+        evidence_requirement: photo
+
+      - step_id: ST_AWARE_001_03
+        sequence: 3
+        title:
+          fr: Documenter une action de comportement éthique
+          en: Document an ethical behaviour action
+        instruction:
+          fr: >-
+            Décrivez une action de promotion du comportement éthique : intégrité
+            des données de contrôle, confidentialité client, conflits d'intérêts.
+          en: >-
+            Describe an action promoting ethical behaviour: integrity of control
+            data, customer confidentiality, conflicts of interest.
+        step_type: text_input
+        required: true
+        validation_rule: min_length:50
+        evidence_requirement: document
+        ai_guidance:
+          enabled: true
+          prompt_template: AWARENESS_ACTIVITY
+          context_sources: [awareness_history, policy]
+
+      - step_id: ST_AWARE_001_04
+        sequence: 4
+        title:
+          fr: Mesurer le taux de participation
+          en: Measure the participation rate
+        instruction:
+          fr: Saisissez le pourcentage du personnel concerné ayant participé.
+          en: Enter the percentage of the concerned staff who took part.
+        step_type: number_input
+        unit: "%"
+        required: true
+        validation_rule: range:0..100
+        evidence_requirement: value
+        guardrails:
+          - id: AWARE_LOW_PARTICIPATION
+            condition: value < 80
+            action: require_justification
+            min_length: 60
+            message:
+              fr: >-
+                Une participation inférieure au seuil configuré (80 %) doit être
+                expliquée et faire l'objet d'une session de rattrapage.
+              en: >-
+                Participation below the configured threshold (80%) must be
+                explained and followed by a catch-up session.

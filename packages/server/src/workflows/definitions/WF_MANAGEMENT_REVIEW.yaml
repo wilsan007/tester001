@@ -1,0 +1,158 @@
+# =============================================================================
+# WF_MANAGEMENT_REVIEW — Clause 9.3
+#   FR : « Revue de direction »
+#   EN : "Management review"
+# Décomposition décrite au §4.6.3 de la spécification.
+# =============================================================================
+id: WF_MANAGEMENT_REVIEW
+name:
+  fr: Revue de direction
+  en: Management review
+standard_clause: "9.3"
+version: 1
+owner_role: site_manager
+frequency: annual
+
+actions:
+  - action_id: ACT_MR_001
+    title:
+      fr: Conduire la revue de direction
+      en: Conduct the management review
+    objective:
+      fr: Statuer sur la pertinence, l'adéquation et l'efficacité du SMQ
+      en: Decide on the QMS's suitability, adequacy and effectiveness
+    assigned_role: site_manager
+    evidence_required: [document, approval]
+
+    steps:
+      - step_id: ST_MR_001_01
+        sequence: 1
+        title:
+          fr: Rassembler les entrées de la revue
+          en: Gather the review inputs
+        instruction:
+          fr: >-
+            Cochez les entrées disponibles pour la revue. Le système a pré-rempli
+            celles qu'il détient.
+          en: >-
+            Tick the inputs available for the review. The system has pre-filled
+            those it already holds.
+        step_type: checkbox
+        choices:
+          - actions_anterieures
+          - evolution_enjeux
+          - performance_qualite
+          - resultats_audits
+          - nc_capa
+          - performance_fournisseurs
+          - besoins_ressources
+          - opportunites_amelioration
+        choice_labels:
+          actions_anterieures:
+            fr: État des actions antérieures
+            en: Status of previous actions
+          evolution_enjeux:
+            fr: Évolution des enjeux internes et externes
+            en: Changes in internal and external issues
+          performance_qualite:
+            fr: Performance qualité et satisfaction client
+            en: Quality performance and customer satisfaction
+          resultats_audits:
+            fr: Résultats des audits
+            en: Audit results
+          nc_capa:
+            fr: Non-conformités et actions correctives
+            en: Nonconformities and corrective actions
+          performance_fournisseurs:
+            fr: Performance des fournisseurs externes
+            en: External provider performance
+          besoins_ressources:
+            fr: Adéquation des ressources
+            en: Adequacy of resources
+          opportunites_amelioration:
+            fr: Opportunités d'amélioration
+            en: Opportunities for improvement
+        required: true
+        evidence_requirement: document
+        ai_guidance:
+          enabled: true
+          prompt_template: MGMT_REVIEW_INPUTS
+          context_sources: [management_review_history, indicator_history, audit_plan, recent_nc]
+
+      - step_id: ST_MR_001_02
+        sequence: 2
+        title:
+          fr: Statuer sur l'adéquation du SMQ
+          en: Decide on the QMS's adequacy
+        instruction:
+          fr: >-
+            Concluez sur la pertinence, l'adéquation et l'efficacité du système de
+            management de la qualité.
+          en: >-
+            Conclude on the suitability, adequacy and effectiveness of the quality
+            management system.
+        step_type: choice
+        choices: [adequat, adequat_avec_reserves, non_adequat]
+        choice_labels:
+          adequat:
+            fr: Adéquat
+            en: Adequate
+          adequat_avec_reserves:
+            fr: Adéquat avec réserves
+            en: Adequate with reservations
+          non_adequat:
+            fr: Non adéquat
+            en: Not adequate
+        required: true
+        evidence_requirement: auto_save
+        guardrails:
+          - id: MR_QMS_NOT_ADEQUATE
+            condition: value == 'non_adequat'
+            action: block_and_create_nc
+            nc_severity: critical
+            message:
+              fr: >-
+                Un système jugé non adéquat impose un plan de redressement suivi
+                par la direction.
+              en: >-
+                A system judged inadequate requires a recovery plan tracked by
+                top management.
+
+      - step_id: ST_MR_001_03
+        sequence: 3
+        title:
+          fr: Documenter les décisions et actions
+          en: Document the decisions and actions
+        instruction:
+          fr: >-
+            Pour chaque décision, précisez quoi, qui et quand. Le système créera
+            les actions de suivi correspondantes.
+          en: >-
+            For each decision, state what, who and when. The system will create
+            the matching follow-up actions.
+        step_type: text_input
+        required: true
+        validation_rule: min_length:80
+        evidence_requirement: document
+
+      - step_id: ST_MR_001_04
+        sequence: 4
+        title:
+          fr: Valider le compte-rendu de revue
+          en: Approve the review minutes
+        instruction:
+          fr: Approuvez le compte-rendu de la revue de direction.
+          en: Approve the management review minutes.
+        step_type: approval
+        choices: [approuve, rejete]
+        choice_labels:
+          approuve:
+            fr: Approuvé
+            en: Approved
+          rejete:
+            fr: Rejeté
+            en: Rejected
+        required: true
+        approver_role: site_manager
+        segregation_of_duties: true
+        evidence_requirement: approval

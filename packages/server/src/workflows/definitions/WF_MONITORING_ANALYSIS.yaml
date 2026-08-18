@@ -1,0 +1,114 @@
+# =============================================================================
+# WF_MONITORING_ANALYSIS — Clause 9.1
+#   FR : « Surveillance, mesure, analyse et évaluation »
+#   EN : "Monitoring, measurement, analysis and evaluation"
+# Décomposition décrite au §4.6.1 de la spécification.
+# =============================================================================
+id: WF_MONITORING_ANALYSIS
+name:
+  fr: Surveillance et analyse des performances
+  en: Performance monitoring and analysis
+standard_clause: "9.1"
+version: 1
+owner_role: quality_manager
+frequency: monthly
+
+actions:
+  - action_id: ACT_MON_001
+    title:
+      fr: Collecter et analyser les données de surveillance
+      en: Collect and analyse monitoring data
+    objective:
+      fr: Évaluer la performance du SMQ et la satisfaction du client
+      en: Evaluate QMS performance and customer satisfaction
+    assigned_role: quality_manager
+    evidence_required: [value, document]
+
+    steps:
+      - step_id: ST_MON_001_01
+        sequence: 1
+        title:
+          fr: Saisir le taux de non-conformité de la période
+          en: Enter the period's nonconformity rate
+        instruction:
+          fr: Saisissez le taux de non-conformité constaté sur la période.
+          en: Enter the nonconformity rate observed during the period.
+        step_type: number_input
+        unit: "%"
+        required: true
+        validation_rule: range:0..100
+        evidence_requirement: value
+        ai_guidance:
+          enabled: true
+          prompt_template: MONITORING_INDICATORS
+          context_sources: [indicator_history, objectives, recent_nc]
+        guardrails:
+          - id: MON_NC_RATE_ABOVE_TARGET
+            condition: value > 5
+            action: require_justification
+            min_length: 60
+            message:
+              fr: >-
+                Le taux dépasse la cible configurée (5 %) : expliquez la cause
+                probable et l'action envisagée.
+              en: >-
+                The rate exceeds the configured target (5%): explain the probable
+                cause and the action considered.
+
+      - step_id: ST_MON_001_02
+        sequence: 2
+        title:
+          fr: Saisir la satisfaction client
+          en: Enter customer satisfaction
+        instruction:
+          fr: Saisissez la note de satisfaction client de la période, sur 10.
+          en: Enter the customer satisfaction score for the period, out of 10.
+        step_type: number_input
+        required: true
+        validation_rule: range:0..10
+        evidence_requirement: value
+        guardrails:
+          - id: MON_SATISFACTION_BELOW_TARGET
+            condition: value < 7
+            action: require_justification
+            min_length: 60
+            message:
+              fr: >-
+                La satisfaction est inférieure à la cible configurée (7/10) :
+                documentez l'analyse et l'action prévue.
+              en: >-
+                Satisfaction is below the configured target (7/10): document the
+                analysis and the planned action.
+
+      - step_id: ST_MON_001_03
+        sequence: 3
+        title:
+          fr: Analyser la tendance
+          en: Analyse the trend
+        instruction:
+          fr: >-
+            Comparez les valeurs de la période aux six mois précédents et
+            identifiez la cause probable de la tendance observée.
+          en: >-
+            Compare the period's values with the previous six months and identify
+            the probable cause of the observed trend.
+        step_type: text_input
+        required: true
+        validation_rule: min_length:80
+        evidence_requirement: document
+        ai_guidance:
+          enabled: true
+          prompt_template: MONITORING_INDICATORS
+          context_sources: [indicator_history, recent_nc]
+
+      - step_id: ST_MON_001_04
+        sequence: 4
+        title:
+          fr: Joindre le rapport d'analyse
+          en: Attach the analysis report
+        instruction:
+          fr: Joignez le rapport ou le graphique consolidé de la période.
+          en: Attach the consolidated report or chart for the period.
+        step_type: file_upload
+        required: true
+        evidence_requirement: document

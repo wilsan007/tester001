@@ -151,7 +151,16 @@ de requête.
   plateforme sans base externe. Les services ne connaissent que les méthodes de
   `Store` : le portage SQL est un remplacement d'adaptateur.
 - **Workflows en YAML** — ce sont des données appartenant au responsable qualité,
-  validées par Zod au démarrage. Ajouter une clause n'exige aucun code.
+  validées par Zod au démarrage. Les 28 clauses de la structure HLS sont
+  couvertes ; modifier l'une d'elles n'exige aucun code.
+- **Démarrage en échec rapide** — un workflow qui référencerait un prompt template
+  inexistant basculerait silencieusement l'employé en mode dégradé. Le serveur
+  refuse de démarrer : c'est une erreur de configuration, pas une panne
+  d'exécution.
+- **Préparation à l'audit** — la matrice de l'Annexe A fait référence pour les
+  clauses qu'elle couvre ; les autres clauses publiées sont ajoutées avec des
+  attentes déduites du workflow (fréquence, rôle propriétaire, preuves exigées).
+  Le champ `source` indique la provenance de chaque ligne.
 - **Conditions analysées, pas évaluées** — une définition de workflow ne peut pas
   injecter de code exécutable.
 - **React Router v7** — la spécification cite la v6 ; la branche v6 porte des

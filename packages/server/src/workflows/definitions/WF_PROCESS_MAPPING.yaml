@@ -1,0 +1,125 @@
+# =============================================================================
+# WF_PROCESS_MAPPING — Clause 4.4
+#   FR : « SMQ et processus »
+#   EN : "QMS and its processes"
+# =============================================================================
+id: WF_PROCESS_MAPPING
+name:
+  fr: Cartographie des processus
+  en: Process mapping
+standard_clause: "4.4"
+version: 1
+owner_role: quality_manager
+frequency: annual
+
+actions:
+  - action_id: ACT_PROC_001
+    title:
+      fr: Mettre à jour la cartographie et les interactions des processus
+      en: Update the process map and process interactions
+    objective:
+      fr: Décrire les processus, leurs interactions, leurs critères et leurs indicateurs
+      en: Describe the processes, their interactions, criteria and indicators
+    assigned_role: process_owner
+    evidence_required: [document, approval]
+
+    steps:
+      - step_id: ST_PROC_001_01
+        sequence: 1
+        title:
+          fr: Décrire les entrées et sorties du processus
+          en: Describe the process inputs and outputs
+        instruction:
+          fr: >-
+            Pour le processus dont vous êtes responsable, précisez les entrées
+            attendues, les sorties produites et les processus amont et aval.
+          en: >-
+            For the process you own, state the expected inputs, the outputs
+            produced, and the upstream and downstream processes.
+        step_type: text_input
+        required: true
+        validation_rule: min_length:60
+        evidence_requirement: document
+        ai_guidance:
+          enabled: true
+          prompt_template: PROCESS_MAPPING
+          context_sources: [process_list, organization_chart, recent_nc]
+
+      - step_id: ST_PROC_001_02
+        sequence: 2
+        title:
+          fr: Définir les critères et méthodes de maîtrise
+          en: Define the control criteria and methods
+        instruction:
+          fr: >-
+            Indiquez comment vous jugez que le processus fonctionne correctement :
+            critères d'acceptation, méthodes de surveillance, points de contrôle.
+          en: >-
+            State how you judge the process to be operating correctly: acceptance
+            criteria, monitoring methods, control points.
+        step_type: text_input
+        required: true
+        validation_rule: min_length:60
+        evidence_requirement: document
+        ai_guidance:
+          enabled: true
+          prompt_template: PROCESS_MAPPING
+          context_sources: [control_thresholds, indicator_history]
+
+      - step_id: ST_PROC_001_03
+        sequence: 3
+        title:
+          fr: Confirmer les ressources et responsabilités
+          en: Confirm resources and responsibilities
+        instruction:
+          fr: >-
+            Confirmez que les ressources et les responsabilités nécessaires au
+            processus sont attribuées.
+          en: >-
+            Confirm that the resources and responsibilities needed by the process
+            are assigned.
+        step_type: confirmation
+        choices: ["true", "false"]
+        choice_labels:
+          "true":
+            fr: Confirmé
+            en: Confirmed
+          "false":
+            fr: Non confirmé
+            en: Not confirmed
+        required: true
+        evidence_requirement: auto_save
+        guardrails:
+          - id: PROC_RESOURCES_MISSING
+            condition: value == 'false'
+            action: require_justification
+            min_length: 80
+            message:
+              fr: >-
+                Décrivez la ressource ou la responsabilité manquante afin qu'elle
+                soit traitée dans la planification des ressources.
+              en: >-
+                Describe the missing resource or responsibility so that it is
+                handled in resource planning.
+
+      - step_id: ST_PROC_001_04
+        sequence: 4
+        title:
+          fr: Valider la cartographie
+          en: Approve the process map
+        instruction:
+          fr: Approuvez la mise à jour de la cartographie.
+          en: Approve the process map update.
+        step_type: approval
+        choices: [approuve, rejete]
+        choice_labels:
+          approuve:
+            fr: Approuvé
+            en: Approved
+          rejete:
+            fr: Rejeté
+            en: Rejected
+        required: true
+        approver_role: quality_manager
+        segregation_of_duties: true
+        evidence_requirement: approval

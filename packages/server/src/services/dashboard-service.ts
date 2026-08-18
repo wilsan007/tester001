@@ -1,4 +1,10 @@
-import { EVIDENCE_MATRIX, isSupervisor, type UserProfile } from '@cep/shared';
+import {
+  CLAUSE_WORKFLOW_MAP,
+  EVIDENCE_MATRIX,
+  isSupervisor,
+  type EvidenceMatrixRow,
+  type UserProfile,
+} from '@cep/shared';
 import type { Store } from '../db/store.js';
 import type { WorkflowRegistry } from '../workflows/registry.js';
 
@@ -77,30 +83,47 @@ export class DashboardService {
   }
 
   /**
-   * Préparation à l'audit : pour chaque clause de la matrice des preuves
-   * (Annexe A), état de la couverture opérationnelle du tenant.
+   * Préparation à l'audit.
+   *
+   * La matrice des preuves (Annexe A) fait référence pour les clauses qu'elle
+   * couvre. Les autres clauses disposant d'un workflow publié sont ajoutées, avec
+   * des attentes dérivées de la définition du workflow lui-même. `source` indique
+   * la provenance de la ligne, pour que l'auditeur distingue ce qui est cadré par
+   * la matrice de ce qui en est déduit.
    */
   auditReadiness(user: UserProfile) {
     const actions = this.store.scoped(this.store.actions, user.tenantId);
     const evidence = this.store.scoped(this.store.evidence, user.tenantId);
-    const published = new Set(this.registry.list().map((workflow) => workflow.standardClause));
+    const publishedByClause = new Map(
+      this.registry.list().map((workflow) => [workflow.standardClause, workflow]),
+    );
+    const matrixByClause = new Map(EVIDENCE_MATRIX.map((row) => [row.clause, row]));
 
-    const rows = EVIDENCE_MATRIX.map((row) => {
-      const clauseActions = actions.filter((action) => action.clause === row.clause);
+    const clauses = [...new Set([...matrixByClause.keys(), ...publishedByClause.keys()])].sort(
+      (a, b) => a.localeCompare(b, undefined, { numeric: true }),
+    );
+
+    const rows = clauses.map((clause) => {
+      const workflow = publishedByClause.get(clause);
+      const row = matrixByClause.get(clause) ?? this.deriveMatrixRow(clause, workflow);
+
+      const clauseActions = actions.filter((action) => action.clause === clause);
       const approved = clauseActions.filter((action) => action.status === 'approved').length;
       const clauseEvidence = evidence.filter((item) => {
         const action = this.store.actions.get(item.actionId);
-        return action?.clause === row.clause;
+        return action?.clause === clause;
       });
 
       let status: 'ready' | 'in_progress' | 'not_started' | 'no_workflow';
-      if (!published.has(row.clause)) status = 'no_workflow';
+      if (!workflow) status = 'no_workflow';
       else if (approved > 0) status = 'ready';
       else if (clauseActions.length > 0) status = 'in_progress';
       else status = 'not_started';
 
       return {
         ...row,
+        workflowId: workflow?.id ?? null,
+        source: matrixByClause.has(clause) ? ('evidence_matrix' as const) : ('workflow' as const),
         actionCount: clauseActions.length,
         approvedCount: approved,
         evidenceCount: clauseEvidence.length,
@@ -116,4 +139,44 @@ export class DashboardService {
       supervisorView: isSupervisor(user.role),
     };
   }
+
+  /**
+   * Attentes déduites d'un workflow publié, pour une clause absente de la
+   * matrice de l'Annexe A. Rien n'est inventé : le titre vient de la table de
+   * correspondance, la fréquence et le responsable de la définition du workflow.
+   */
+  private deriveMatrixRow(
+    clause: string,
+    workflow: ReturnType<WorkflowRegistry['list']>[number] | undefined,
+  ): EvidenceMatrixRow {
+    const mapping = CLAUSE_WORKFLOW_MAP.find((entry) => entry.clause === clause);
+    const evidenceRequirements = [
+      ...new Set(workflow?.actions.flatMap((action) => action.evidenceRequired) ?? []),
+    ];
+
+    return {
+      clause,
+      operationalRequirement: mapping?.title ?? { fr: clause, en: clause },
+      evidenceType: {
+        fr: evidenceRequirements.length > 0 ? evidenceRequirements.join(', ') : 'à définir',
+        en: evidenceRequirements.length > 0 ? evidenceRequirements.join(', ') : 'to be defined',
+      },
+      frequency: FREQUENCY_LABELS[workflow?.frequency ?? 'event_based'] ?? {
+        fr: "À l'événement",
+        en: 'Event-driven',
+      },
+      responsibleRole: workflow?.ownerRole ?? 'quality_manager',
+    };
+  }
 }
+
+/** Libellés bilingues des fréquences déclarées par les workflows. */
+const FREQUENCY_LABELS: Record<string, { fr: string; en: string }> = {
+  annual: { fr: 'Annuelle', en: 'Annual' },
+  quarterly: { fr: 'Trimestrielle', en: 'Quarterly' },
+  monthly: { fr: 'Mensuelle', en: 'Monthly' },
+  weekly: { fr: 'Hebdomadaire', en: 'Weekly' },
+  event_based: { fr: "À l'événement", en: 'Event-driven' },
+  continuous: { fr: 'Continue', en: 'Continuous' },
+  per_batch: { fr: 'Par lot', en: 'Per batch' },
+};

@@ -1,0 +1,131 @@
+# =============================================================================
+# WF_COMPETENCY_MANAGEMENT — Clause 7.2
+#   FR : « Compétences »
+#   EN : "Competence"
+# Décomposition décrite au §4.4.1 de la spécification.
+# =============================================================================
+id: WF_COMPETENCY_MANAGEMENT
+name:
+  fr: Gestion des compétences
+  en: Competence management
+standard_clause: "7.2"
+version: 1
+owner_role: site_manager
+frequency: annual
+
+actions:
+  - action_id: ACT_COMP_001
+    title:
+      fr: Évaluer et mettre à jour les compétences
+      en: Assess and update competences
+    objective:
+      fr: Garantir que les personnes réalisant un travail affectant la qualité sont compétentes
+      en: Ensure that people performing work affecting quality are competent
+    assigned_role: site_manager
+    evidence_required: [document, approval]
+
+    steps:
+      - step_id: ST_COMP_001_01
+        sequence: 1
+        title:
+          fr: Identifier les écarts de compétence
+          en: Identify competence gaps
+        instruction:
+          fr: >-
+            Comparez les compétences requises par poste critique avec celles
+            acquises par les titulaires, et listez les écarts.
+          en: >-
+            Compare the competences required per critical position with those
+            held by the incumbents, and list the gaps.
+        step_type: text_input
+        required: true
+        validation_rule: min_length:60
+        evidence_requirement: document
+        ai_guidance:
+          enabled: true
+          prompt_template: COMPETENCY_GAP
+          context_sources: [competency_matrix, training_history, recent_nc]
+
+      - step_id: ST_COMP_001_02
+        sequence: 2
+        title:
+          fr: Saisir le nombre d'écarts ouverts
+          en: Enter the number of open gaps
+        instruction:
+          fr: Indiquez combien d'écarts de compétence restent sans action planifiée.
+          en: State how many competence gaps have no planned action.
+        step_type: number_input
+        required: true
+        validation_rule: range:0..200
+        evidence_requirement: value
+        guardrails:
+          - id: COMP_GAP_WITHOUT_PLAN
+            condition: value > 0
+            action: require_justification
+            min_length: 60
+            message:
+              fr: >-
+                Un écart de compétence sans action planifiée doit être justifié :
+                précisez l'échéance ou la mesure compensatoire retenue.
+              en: >-
+                A competence gap with no planned action must be justified: state
+                the deadline or the compensating measure adopted.
+
+      - step_id: ST_COMP_001_03
+        sequence: 3
+        title:
+          fr: Joindre le plan de formation
+          en: Attach the training plan
+        instruction:
+          fr: >-
+            Joignez le plan de formation couvrant les écarts identifiés, avec
+            responsables et échéances.
+          en: >-
+            Attach the training plan covering the identified gaps, with owners
+            and deadlines.
+        step_type: file_upload
+        required: true
+        evidence_requirement: document
+        ai_guidance:
+          enabled: true
+          prompt_template: COMPETENCY_GAP
+          context_sources: [training_history, competency_matrix]
+
+      - step_id: ST_COMP_001_04
+        sequence: 4
+        title:
+          fr: Évaluer l'efficacité des formations passées
+          en: Evaluate the effectiveness of past training
+        instruction:
+          fr: >-
+            Concluez sur l'efficacité des formations réalisées sur la période
+            précédente, en vous appuyant sur des faits observés.
+          en: >-
+            Conclude on the effectiveness of the training delivered in the
+            previous period, based on observed facts.
+        step_type: text_input
+        required: true
+        validation_rule: min_length:50
+        evidence_requirement: document
+
+      - step_id: ST_COMP_001_05
+        sequence: 5
+        title:
+          fr: Valider la revue des compétences
+          en: Approve the competence review
+        instruction:
+          fr: Approuvez la revue des compétences et le plan associé.
+          en: Approve the competence review and the associated plan.
+        step_type: approval
+        choices: [approuve, rejete]
+        choice_labels:
+          approuve:
+            fr: Approuvé
+            en: Approved
+          rejete:
+            fr: Rejeté
+            en: Rejected
+        required: true
+        approver_role: quality_manager
+        segregation_of_duties: true
+        evidence_requirement: approval

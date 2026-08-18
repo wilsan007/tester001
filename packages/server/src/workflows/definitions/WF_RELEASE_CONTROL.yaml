@@ -1,0 +1,117 @@
+# =============================================================================
+# WF_RELEASE_CONTROL — Clause 8.6
+#   FR : « Libération des produits et services »
+#   EN : "Release of products and services"
+# =============================================================================
+id: WF_RELEASE_CONTROL
+name:
+  fr: Libération des produits et services
+  en: Product and service release
+standard_clause: "8.6"
+version: 1
+owner_role: quality_manager
+frequency: per_batch
+
+actions:
+  - action_id: ACT_REL_001
+    title:
+      fr: Libérer un lot vers le client
+      en: Release a batch to the customer
+    objective:
+      fr: Vérifier que les dispositions planifiées sont satisfaites avant livraison
+      en: Verify that planned arrangements are met before delivery
+    assigned_role: quality_manager
+    evidence_required: [scan, value, approval]
+
+    steps:
+      - step_id: ST_REL_001_01
+        sequence: 1
+        title:
+          fr: Scanner le lot à libérer
+          en: Scan the batch to release
+        instruction:
+          fr: Scannez le numéro du lot présenté à la libération.
+          en: Scan the number of the batch presented for release.
+        step_type: barcode_scan
+        required: true
+        validation_rule: regex:^LOT-[0-9]{6}$
+        evidence_requirement: scan
+        ai_guidance:
+          enabled: true
+          prompt_template: RELEASE_VERIFICATION
+          context_sources: [batch_history, release_criteria]
+
+      - step_id: ST_REL_001_02
+        sequence: 2
+        title:
+          fr: Vérifier les critères de libération
+          en: Check the release criteria
+        instruction:
+          fr: >-
+            Cochez chaque vérification réalisée avant libération.
+          en: >-
+            Tick each verification performed before release.
+        step_type: checkbox
+        choices: [controles_realises, tracabilite_complete, documents_joints]
+        choice_labels:
+          controles_realises:
+            fr: Contrôles de production réalisés
+            en: Production controls performed
+          tracabilite_complete:
+            fr: Traçabilité complète
+            en: Traceability complete
+          documents_joints:
+            fr: Documents d'accompagnement joints
+            en: Accompanying documents attached
+        required: true
+        evidence_requirement: auto_save
+        ai_guidance:
+          enabled: true
+          prompt_template: RELEASE_VERIFICATION
+          context_sources: [release_criteria, recent_nc]
+
+      - step_id: ST_REL_001_03
+        sequence: 3
+        title:
+          fr: Déclarer les non-conformités ouvertes sur le lot
+          en: Declare open nonconformities on the batch
+        instruction:
+          fr: Saisissez le nombre de non-conformités encore ouvertes sur ce lot.
+          en: Enter the number of nonconformities still open on this batch.
+        step_type: number_input
+        required: true
+        validation_rule: range:0..100
+        evidence_requirement: value
+        guardrails:
+          - id: REL_OPEN_NC_BLOCKS_RELEASE
+            condition: value > 0
+            action: block
+            message:
+              fr: >-
+                La libération est impossible tant qu'une non-conformité reste
+                ouverte sur le lot, sauf décision documentée d'une autorité habilitée.
+              en: >-
+                Release is not possible while a nonconformity remains open on the
+                batch, unless a documented decision by an authorised person applies.
+
+      - step_id: ST_REL_001_04
+        sequence: 4
+        title:
+          fr: Prononcer la libération
+          en: Grant the release
+        instruction:
+          fr: Approuvez la libération du lot vers le client.
+          en: Approve the release of the batch to the customer.
+        step_type: approval
+        choices: [approuve, rejete]
+        choice_labels:
+          approuve:
+            fr: Libération accordée
+            en: Release granted
+          rejete:
+            fr: Libération refusée
+            en: Release refused
+        required: true
+        approver_role: quality_manager
+        segregation_of_duties: true
+        evidence_requirement: approval

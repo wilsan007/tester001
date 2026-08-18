@@ -1,0 +1,148 @@
+# =============================================================================
+# WF_INTERNAL_AUDIT — Clause 9.2
+#   FR : « Audit interne »
+#   EN : "Internal audit"
+# Décomposition décrite au §4.6.2 de la spécification.
+# =============================================================================
+id: WF_INTERNAL_AUDIT
+name:
+  fr: Conduite d'un audit interne
+  en: Internal audit execution
+standard_clause: "9.2"
+version: 1
+owner_role: lead_auditor
+frequency: annual
+
+actions:
+  - action_id: ACT_AUDIT_001
+    title:
+      fr: Conduire un audit interne
+      en: Conduct an internal audit
+    objective:
+      fr: Vérifier la conformité et l'efficacité du SMQ sur un périmètre défini
+      en: Verify QMS conformity and effectiveness over a defined scope
+    assigned_role: lead_auditor
+    evidence_required: [document, approval]
+
+    steps:
+      - step_id: ST_AUDIT_001_01
+        sequence: 1
+        title:
+          fr: Préparer la checklist d'audit
+          en: Prepare the audit checklist
+        instruction:
+          fr: >-
+            Listez les points à auditer, les documents à consulter et les
+            personnes à rencontrer pour le processus audité.
+          en: >-
+            List the points to audit, the documents to consult and the people to
+            meet for the audited process.
+        step_type: text_input
+        required: true
+        validation_rule: min_length:60
+        evidence_requirement: document
+        ai_guidance:
+          enabled: true
+          prompt_template: AUDIT_PREPARATION
+          context_sources: [audit_plan, process_list, recent_nc, document_register]
+
+      - step_id: ST_AUDIT_001_02
+        sequence: 2
+        title:
+          fr: Confirmer l'indépendance de l'auditeur
+          en: Confirm auditor independence
+        instruction:
+          fr: >-
+            Confirmez que l'auditeur n'audite pas son propre travail.
+          en: >-
+            Confirm that the auditor is not auditing their own work.
+        step_type: confirmation
+        choices: ["true", "false"]
+        choice_labels:
+          "true":
+            fr: Indépendance confirmée
+            en: Independence confirmed
+          "false":
+            fr: Indépendance non assurée
+            en: Independence not ensured
+        required: true
+        evidence_requirement: auto_save
+        guardrails:
+          - id: AUDIT_INDEPENDENCE_BREACH
+            condition: value == 'false'
+            action: block
+            message:
+              fr: >-
+                Un auditeur ne peut pas auditer son propre travail : désignez un
+                autre auditeur avant de poursuivre.
+              en: >-
+                An auditor cannot audit their own work: appoint another auditor
+                before continuing.
+
+      - step_id: ST_AUDIT_001_03
+        sequence: 3
+        title:
+          fr: Enregistrer les constats
+          en: Record the findings
+        instruction:
+          fr: >-
+            Décrivez chaque constat avec sa preuve : conformité, opportunité
+            d'amélioration ou non-conformité.
+          en: >-
+            Describe each finding with its evidence: conformity, improvement
+            opportunity or nonconformity.
+        step_type: text_input
+        required: true
+        validation_rule: min_length:80
+        evidence_requirement: document
+        ai_guidance:
+          enabled: true
+          prompt_template: AUDIT_FINDING
+          context_sources: [audit_plan, recent_nc, process_list]
+
+      - step_id: ST_AUDIT_001_04
+        sequence: 4
+        title:
+          fr: Saisir le nombre de non-conformités majeures
+          en: Enter the number of major nonconformities
+        instruction:
+          fr: Indiquez le nombre de non-conformités majeures relevées.
+          en: State the number of major nonconformities raised.
+        step_type: number_input
+        required: true
+        validation_rule: range:0..100
+        evidence_requirement: value
+        guardrails:
+          - id: AUDIT_MAJOR_FINDING
+            condition: value > 0
+            action: block_and_create_nc
+            nc_severity: major
+            message:
+              fr: >-
+                Toute non-conformité majeure d'audit déclenche une action
+                corrective avec analyse de cause racine.
+              en: >-
+                Every major audit nonconformity triggers a corrective action with
+                root cause analysis.
+
+      - step_id: ST_AUDIT_001_05
+        sequence: 5
+        title:
+          fr: Valider le rapport d'audit
+          en: Approve the audit report
+        instruction:
+          fr: Approuvez le rapport d'audit avant diffusion.
+          en: Approve the audit report before distribution.
+        step_type: approval
+        choices: [approuve, rejete]
+        choice_labels:
+          approuve:
+            fr: Approuvé
+            en: Approved
+          rejete:
+            fr: Rejeté
+            en: Rejected
+        required: true
+        approver_role: quality_manager
+        segregation_of_duties: true
+        evidence_requirement: approval

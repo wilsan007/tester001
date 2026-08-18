@@ -13,6 +13,7 @@ import { loadConfig, type ServerConfig } from './config.js';
 import { Store } from './db/store.js';
 import { seedStore } from './db/seed.js';
 import { WorkflowRegistry } from './workflows/registry.js';
+import { PROMPT_TEMPLATES } from './ai/prompt-templates.js';
 import { TokenService } from './auth/token-service.js';
 import { AuditService } from './services/audit-service.js';
 import { EvidenceService } from './services/evidence-service.js';
@@ -72,6 +73,19 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   const config = { ...loadConfig(), ...options.config } as ServerConfig;
 
   const registry = WorkflowRegistry.fromBundledDefinitions();
+
+  // Un workflow qui référence un template inexistant basculerait silencieusement
+  // en mode dégradé pour l'employé. On préfère refuser de démarrer : c'est une
+  // erreur de configuration, pas une panne d'exécution.
+  const missingTemplates = registry
+    .listReferencedPromptTemplates()
+    .filter((id) => !(id in PROMPT_TEMPLATES));
+  if (missingTemplates.length > 0) {
+    throw new Error(
+      `Prompt templates référencés mais introuvables / referenced but missing: ${missingTemplates.join(', ')}`,
+    );
+  }
+
   const store = seedStore(new Store(), registry);
 
   const audit = new AuditService(store);

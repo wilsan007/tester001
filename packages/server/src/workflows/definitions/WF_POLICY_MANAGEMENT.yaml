@@ -1,0 +1,126 @@
+# =============================================================================
+# WF_POLICY_MANAGEMENT — Clause 5.2
+#   FR : « Politique qualité »
+#   EN : "Quality policy"
+# Décomposition décrite au §4.2.2 de la spécification.
+# =============================================================================
+id: WF_POLICY_MANAGEMENT
+name:
+  fr: Gestion de la politique qualité
+  en: Quality policy management
+standard_clause: "5.2"
+version: 1
+owner_role: quality_manager
+frequency: annual
+
+actions:
+  - action_id: ACT_POL_001
+    title:
+      fr: Revoir et diffuser la politique qualité
+      en: Review and communicate the quality policy
+    objective:
+      fr: S'assurer que la politique est à jour, accessible et comprise
+      en: Ensure the policy is current, accessible and understood
+    assigned_role: quality_manager
+    evidence_required: [document, approval]
+
+    steps:
+      - step_id: ST_POL_001_01
+        sequence: 1
+        title:
+          fr: Vérifier l'accessibilité de la politique
+          en: Check the policy is accessible
+        instruction:
+          fr: >-
+            Scannez le QR code affiché sur le site et vérifiez qu'il pointe vers
+            la dernière version approuvée de la politique.
+          en: >-
+            Scan the QR code displayed on site and check that it points to the
+            latest approved version of the policy.
+        step_type: qr_scan
+        required: true
+        validation_rule: regex:^POL-[A-Z0-9-]{3,20}$
+        evidence_requirement: scan
+        ai_guidance:
+          enabled: true
+          prompt_template: POLICY_DISTRIBUTION
+          context_sources: [policy, document_register]
+
+      - step_id: ST_POL_001_02
+        sequence: 2
+        title:
+          fr: Vérifier la compréhension par le personnel
+          en: Check that staff understand the policy
+        instruction:
+          fr: >-
+            Interrogez trois employés de niveaux différents sur l'objectif qualité
+            principal de l'organisation et comparez avec la politique.
+          en: >-
+            Ask three employees at different levels about the organisation's main
+            quality objective and compare with the policy.
+        step_type: text_input
+        required: true
+        validation_rule: min_length:60
+        evidence_requirement: document
+        ai_guidance:
+          enabled: true
+          prompt_template: POLICY_DISTRIBUTION
+          context_sources: [policy, awareness_history]
+
+      - step_id: ST_POL_001_03
+        sequence: 3
+        title:
+          fr: Statuer sur la nécessité d'une révision
+          en: Decide whether a revision is needed
+        instruction:
+          fr: >-
+            Concluez sur la cohérence entre la politique, le contexte et la
+            direction stratégique.
+          en: >-
+            Conclude on the consistency between the policy, the context and the
+            strategic direction.
+        step_type: choice
+        choices: [politique_adaptee, revision_necessaire]
+        choice_labels:
+          politique_adaptee:
+            fr: Politique adaptée
+            en: Policy remains suitable
+          revision_necessaire:
+            fr: Révision nécessaire
+            en: Revision required
+        required: true
+        evidence_requirement: auto_save
+        guardrails:
+          - id: POL_REVISION_REQUIRED
+            condition: value == 'revision_necessaire'
+            action: require_justification
+            min_length: 80
+            message:
+              fr: >-
+                Décrivez l'écart constaté : il déclenchera une révision de la
+                politique et une nouvelle diffusion.
+              en: >-
+                Describe the gap found: it will trigger a policy revision and a
+                new communication round.
+
+      - step_id: ST_POL_001_04
+        sequence: 4
+        title:
+          fr: Valider la revue de politique
+          en: Approve the policy review
+        instruction:
+          fr: Approuvez la revue de la politique qualité.
+          en: Approve the quality policy review.
+        step_type: approval
+        choices: [approuve, rejete]
+        choice_labels:
+          approuve:
+            fr: Approuvé
+            en: Approved
+          rejete:
+            fr: Rejeté
+            en: Rejected
+        required: true
+        approver_role: quality_manager
+        segregation_of_duties: true
+        evidence_requirement: approval

@@ -148,6 +148,14 @@ export const MESSAGES = {
   'audit.state.in_progress': { fr: 'En cours', en: 'In progress' },
   'audit.state.not_started': { fr: 'Non démarrée', en: 'Not started' },
   'audit.state.no_workflow': { fr: 'Workflow à définir', en: 'Workflow to define' },
+  'audit.status': { fr: 'Statut', en: 'Status' },
+  'audit.workflow': { fr: 'Workflow', en: 'Workflow' },
+  'audit.source.evidence_matrix': { fr: 'Matrice des preuves', en: 'Evidence matrix' },
+  'audit.source.workflow': { fr: 'Déduit du workflow', en: 'Derived from workflow' },
+  'audit.clausesCovered': {
+    fr: '{covered} clause(s) sur {total} couverte(s) par un workflow publié',
+    en: '{covered} of {total} clauses covered by a published workflow',
+  },
 
   'workflows.title': { fr: 'Workflows publiés', en: 'Published workflows' },
   'workflows.coverage': { fr: 'Couverture des clauses', en: 'Clause coverage' },

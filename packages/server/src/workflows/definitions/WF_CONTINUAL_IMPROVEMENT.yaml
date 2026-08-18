@@ -1,0 +1,163 @@
+# =============================================================================
+# WF_CONTINUAL_IMPROVEMENT — Clause 10.1
+#   FR : « Amélioration »
+#   EN : "Improvement"
+# Décomposition décrite au §4.7.2 de la spécification.
+# =============================================================================
+id: WF_CONTINUAL_IMPROVEMENT
+name:
+  fr: Traitement d'une opportunité d'amélioration
+  en: Improvement opportunity handling
+standard_clause: "10.1"
+version: 1
+owner_role: quality_manager
+frequency: event_based
+
+actions:
+  - action_id: ACT_IMPR_001
+    title:
+      fr: Identifier et instruire une opportunité d'amélioration
+      en: Identify and assess an improvement opportunity
+    objective:
+      fr: Transformer une opportunité en décision motivée et traçable
+      en: Turn an opportunity into a reasoned and traceable decision
+    assigned_role: process_owner
+    evidence_required: [document, approval]
+
+    steps:
+      - step_id: ST_IMPR_001_01
+        sequence: 1
+        title:
+          fr: Déclarer la source de l'opportunité
+          en: Declare the opportunity's source
+        instruction:
+          fr: Sélectionnez l'origine de l'opportunité d'amélioration.
+          en: Select the origin of the improvement opportunity.
+        step_type: choice
+        choices:
+          - retour_audit
+          - analyse_donnees
+          - suggestion_employe
+          - reclamation_client
+          - evolution_technologique
+          - benchmark
+        choice_labels:
+          retour_audit:
+            fr: Retour d'audit
+            en: Audit finding
+          analyse_donnees:
+            fr: Analyse de données
+            en: Data analysis
+          suggestion_employe:
+            fr: Suggestion d'un employé
+            en: Employee suggestion
+          reclamation_client:
+            fr: Réclamation client
+            en: Customer complaint
+          evolution_technologique:
+            fr: Évolution technologique
+            en: Technological change
+          benchmark:
+            fr: Comparaison externe
+            en: External benchmark
+        required: true
+        evidence_requirement: auto_save
+        ai_guidance:
+          enabled: true
+          prompt_template: IMPROVEMENT_OPPORTUNITY
+          context_sources: [improvement_register, recent_nc, indicator_history]
+
+      - step_id: ST_IMPR_001_02
+        sequence: 2
+        title:
+          fr: Décrire l'amélioration envisagée
+          en: Describe the intended improvement
+        instruction:
+          fr: >-
+            Décrivez l'amélioration et le bénéfice attendu pour le produit, le
+            service ou le système.
+          en: >-
+            Describe the improvement and the expected benefit for the product,
+            the service or the system.
+        step_type: text_input
+        required: true
+        validation_rule: min_length:60
+        evidence_requirement: document
+        ai_guidance:
+          enabled: true
+          prompt_template: IMPROVEMENT_OPPORTUNITY
+          context_sources: [improvement_register, process_list]
+
+      - step_id: ST_IMPR_001_03
+        sequence: 3
+        title:
+          fr: Analyser la faisabilité
+          en: Analyse feasibility
+        instruction:
+          fr: >-
+            Évaluez le coût, le bénéfice attendu, le risque de mise en œuvre, les
+            ressources nécessaires et le délai.
+          en: >-
+            Assess the cost, expected benefit, implementation risk, resources
+            required and lead time.
+        step_type: text_input
+        required: true
+        validation_rule: min_length:80
+        evidence_requirement: document
+
+      - step_id: ST_IMPR_001_04
+        sequence: 4
+        title:
+          fr: Prononcer la décision
+          en: Make the decision
+        instruction:
+          fr: Concluez par une décision motivée.
+          en: Close with a reasoned decision.
+        step_type: choice
+        choices: [go, no_go, ajourne]
+        choice_labels:
+          go:
+            fr: Mise en œuvre décidée
+            en: Implementation approved
+          no_go:
+            fr: Abandonnée
+            en: Dropped
+          ajourne:
+            fr: Ajournée
+            en: Postponed
+        required: true
+        evidence_requirement: auto_save
+        guardrails:
+          - id: IMPR_NO_GO_JUSTIFICATION
+            condition: value == 'no_go'
+            action: require_justification
+            min_length: 60
+            message:
+              fr: >-
+                L'abandon d'une opportunité doit être motivé pour rester
+                défendable en audit.
+              en: >-
+                Dropping an opportunity must be justified so that it remains
+                defensible in an audit.
+
+      - step_id: ST_IMPR_001_05
+        sequence: 5
+        title:
+          fr: Valider la décision
+          en: Approve the decision
+        instruction:
+          fr: Approuvez la décision prise sur l'opportunité.
+          en: Approve the decision made on the opportunity.
+        step_type: approval
+        choices: [approuve, rejete]
+        choice_labels:
+          approuve:
+            fr: Approuvé
+            en: Approved
+          rejete:
+            fr: Rejeté
+            en: Rejected
+        required: true
+        approver_role: quality_manager
+        segregation_of_duties: true
+        evidence_requirement: approval

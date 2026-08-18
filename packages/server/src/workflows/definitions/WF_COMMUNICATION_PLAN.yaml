@@ -1,0 +1,99 @@
+# =============================================================================
+# WF_COMMUNICATION_PLAN — Clause 7.4
+#   FR : « Communication »
+#   EN : "Communication"
+# =============================================================================
+id: WF_COMMUNICATION_PLAN
+name:
+  fr: Plan de communication qualité
+  en: Quality communication plan
+standard_clause: "7.4"
+version: 1
+owner_role: quality_manager
+frequency: quarterly
+
+actions:
+  - action_id: ACT_COM_001
+    title:
+      fr: Tenir à jour le plan de communication
+      en: Maintain the communication plan
+    objective:
+      fr: Déterminer sur quoi, quand, avec qui et comment l'organisation communique
+      en: Determine what, when, with whom and how the organisation communicates
+    assigned_role: quality_manager
+    evidence_required: [document, approval]
+
+    steps:
+      - step_id: ST_COM_001_01
+        sequence: 1
+        title:
+          fr: Définir le contenu et le destinataire
+          en: Define the content and the audience
+        instruction:
+          fr: >-
+            Indiquez l'information à communiquer sur la période et les
+            destinataires internes ou externes concernés.
+          en: >-
+            State the information to communicate during the period and the
+            internal or external audiences concerned.
+        step_type: text_input
+        required: true
+        validation_rule: min_length:50
+        evidence_requirement: document
+        ai_guidance:
+          enabled: true
+          prompt_template: COMMUNICATION_PLAN
+          context_sources: [communication_plan, stakeholders, policy]
+
+      - step_id: ST_COM_001_02
+        sequence: 2
+        title:
+          fr: Choisir le canal
+          en: Choose the channel
+        instruction:
+          fr: Sélectionnez le canal utilisé pour cette communication.
+          en: Select the channel used for this communication.
+        step_type: choice
+        choices: [affichage, reunion, courriel, portail, formation]
+        choice_labels:
+          affichage:
+            fr: Affichage sur site
+            en: On-site display
+          reunion:
+            fr: Réunion
+            en: Meeting
+          courriel:
+            fr: Courriel
+            en: Email
+          portail:
+            fr: Portail interne
+            en: Internal portal
+          formation:
+            fr: Session de formation
+            en: Training session
+        required: true
+        evidence_requirement: auto_save
+
+      - step_id: ST_COM_001_03
+        sequence: 3
+        title:
+          fr: Enregistrer la date de diffusion
+          en: Record the communication date
+        instruction:
+          fr: Indiquez la date à laquelle la communication a été réalisée.
+          en: State the date on which the communication took place.
+        step_type: date
+        required: true
+        evidence_requirement: auto_save
+
+      - step_id: ST_COM_001_04
+        sequence: 4
+        title:
+          fr: Joindre la preuve de diffusion
+          en: Attach the communication evidence
+        instruction:
+          fr: Joignez le support diffusé ou la preuve de sa diffusion.
+          en: Attach the material issued or the evidence that it was issued.
+        step_type: file_upload
+        required: true
+        evidence_requirement: document

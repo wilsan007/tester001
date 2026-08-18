@@ -1,0 +1,136 @@
+# =============================================================================
+# WF_CHANGE_PLANNING — Clause 6.3
+#   FR : « Planification des changements »
+#   EN : "Planning of changes"
+# =============================================================================
+id: WF_CHANGE_PLANNING
+name:
+  fr: Planification d'un changement du SMQ
+  en: QMS change planning
+standard_clause: "6.3"
+version: 1
+owner_role: quality_manager
+frequency: event_based
+
+actions:
+  - action_id: ACT_CHG_001
+    title:
+      fr: Planifier un changement du système de management
+      en: Plan a management system change
+    objective:
+      fr: Conduire un changement de façon maîtrisée, en préservant l'intégrité du SMQ
+      en: Carry out a change in a controlled way, preserving QMS integrity
+    assigned_role: quality_manager
+    evidence_required: [document, approval]
+
+    steps:
+      - step_id: ST_CHG_001_01
+        sequence: 1
+        title:
+          fr: Décrire le changement et sa finalité
+          en: Describe the change and its purpose
+        instruction:
+          fr: Décrivez le changement envisagé et la raison qui le motive.
+          en: Describe the intended change and the reason behind it.
+        step_type: text_input
+        required: true
+        validation_rule: min_length:50
+        evidence_requirement: document
+        ai_guidance:
+          enabled: true
+          prompt_template: CHANGE_IMPACT
+          context_sources: [change_requests, process_list]
+
+      - step_id: ST_CHG_001_02
+        sequence: 2
+        title:
+          fr: Analyser les conséquences potentielles
+          en: Analyse the potential consequences
+        instruction:
+          fr: >-
+            Listez les processus, documents et compétences impactés, ainsi que les
+            risques introduits par le changement.
+          en: >-
+            List the processes, documents and competences affected, and the risks
+            introduced by the change.
+        step_type: text_input
+        required: true
+        validation_rule: min_length:80
+        evidence_requirement: document
+        ai_guidance:
+          enabled: true
+          prompt_template: CHANGE_IMPACT
+          context_sources: [process_list, document_register, recent_nc]
+
+      - step_id: ST_CHG_001_03
+        sequence: 3
+        title:
+          fr: Évaluer le niveau d'impact
+          en: Rate the impact level
+        instruction:
+          fr: Classez l'impact du changement sur le système de management.
+          en: Rate the change's impact on the management system.
+        step_type: choice
+        choices: [faible, moyen, eleve]
+        choice_labels:
+          faible:
+            fr: Faible
+            en: Low
+          moyen:
+            fr: Moyen
+            en: Medium
+          eleve:
+            fr: Élevé
+            en: High
+        required: true
+        evidence_requirement: auto_save
+        guardrails:
+          - id: CHG_HIGH_IMPACT_APPROVAL
+            condition: value == 'eleve'
+            action: require_approval
+            message:
+              fr: >-
+                Un changement à impact élevé exige une décision formelle de la
+                direction avant mise en œuvre.
+              en: >-
+                A high-impact change requires a formal management decision before
+                implementation.
+
+      - step_id: ST_CHG_001_04
+        sequence: 4
+        title:
+          fr: Confirmer ressources et séquencement
+          en: Confirm resources and sequencing
+        instruction:
+          fr: >-
+            Indiquez les ressources allouées, les responsabilités et l'ordre des
+            étapes de mise en œuvre.
+          en: >-
+            State the allocated resources, the responsibilities and the order of
+            the implementation steps.
+        step_type: text_input
+        required: true
+        validation_rule: min_length:60
+        evidence_requirement: document
+
+      - step_id: ST_CHG_001_05
+        sequence: 5
+        title:
+          fr: Valider le plan de changement
+          en: Approve the change plan
+        instruction:
+          fr: Approuvez le plan de changement avant sa mise en œuvre.
+          en: Approve the change plan before implementation.
+        step_type: approval
+        choices: [approuve, rejete]
+        choice_labels:
+          approuve:
+            fr: Approuvé
+            en: Approved
+          rejete:
+            fr: Rejeté
+            en: Rejected
+        required: true
+        approver_role: quality_manager
+        segregation_of_duties: true
+        evidence_requirement: approval

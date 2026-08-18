@@ -1,0 +1,111 @@
+# =============================================================================
+# WF_RACI_DEFINITION — Clause 5.3
+#   FR : « Rôles, responsabilités et autorités »
+#   EN : "Roles, responsibilities and authorities"
+# =============================================================================
+id: WF_RACI_DEFINITION
+name:
+  fr: Attribution des rôles et autorités
+  en: Roles and authorities assignment
+standard_clause: "5.3"
+version: 1
+owner_role: site_manager
+frequency: annual
+
+actions:
+  - action_id: ACT_RACI_001
+    title:
+      fr: Attribuer et communiquer les rôles et autorités
+      en: Assign and communicate roles and authorities
+    objective:
+      fr: Garantir que chaque responsabilité du SMQ est attribuée, communiquée et comprise
+      en: Ensure every QMS responsibility is assigned, communicated and understood
+    assigned_role: site_manager
+    evidence_required: [document, approval]
+
+    steps:
+      - step_id: ST_RACI_001_01
+        sequence: 1
+        title:
+          fr: Revoir la matrice des responsabilités
+          en: Review the responsibility matrix
+        instruction:
+          fr: >-
+            Vérifiez que chaque processus dispose d'un responsable désigné et
+            signalez les responsabilités non couvertes.
+          en: >-
+            Check that each process has a designated owner and flag any
+            responsibility left uncovered.
+        step_type: text_input
+        required: true
+        validation_rule: min_length:50
+        evidence_requirement: document
+        ai_guidance:
+          enabled: true
+          prompt_template: RACI_ASSIGNMENT
+          context_sources: [raci, process_list, organization_chart]
+
+      - step_id: ST_RACI_001_02
+        sequence: 2
+        title:
+          fr: Vérifier la couverture des postes critiques
+          en: Check critical position coverage
+        instruction:
+          fr: >-
+            Indiquez le nombre de postes critiques sans suppléant désigné.
+          en: >-
+            State the number of critical positions with no designated backup.
+        step_type: number_input
+        required: true
+        validation_rule: range:0..50
+        evidence_requirement: value
+        guardrails:
+          - id: RACI_NO_BACKUP
+            condition: value > 0
+            action: require_justification
+            min_length: 60
+            message:
+              fr: >-
+                Un poste critique sans suppléant est un risque de continuité :
+                décrivez la mesure de couverture prévue.
+              en: >-
+                A critical position without a backup is a continuity risk:
+                describe the planned coverage measure.
+
+      - step_id: ST_RACI_001_03
+        sequence: 3
+        title:
+          fr: Confirmer la communication des rôles
+          en: Confirm that roles were communicated
+        instruction:
+          fr: >-
+            Joignez la preuve de communication des rôles et autorités au personnel
+            concerné.
+          en: >-
+            Attach the evidence that roles and authorities were communicated to
+            the staff concerned.
+        step_type: file_upload
+        required: true
+        evidence_requirement: document
+
+      - step_id: ST_RACI_001_04
+        sequence: 4
+        title:
+          fr: Valider la matrice
+          en: Approve the matrix
+        instruction:
+          fr: Approuvez la matrice des rôles et autorités.
+          en: Approve the roles and authorities matrix.
+        step_type: approval
+        choices: [approuve, rejete]
+        choice_labels:
+          approuve:
+            fr: Approuvé
+            en: Approved
+          rejete:
+            fr: Rejeté
+            en: Rejected
+        required: true
+        approver_role: site_manager
+        segregation_of_duties: true
+        evidence_requirement: approval

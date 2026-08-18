@@ -158,6 +158,10 @@ export interface AuditReadinessRow {
   evidenceType: string;
   frequency: string;
   responsibleRole: string;
+  /** Workflow publié couvrant la clause, `null` si aucun. */
+  workflowId: string | null;
+  /** Ligne cadrée par la matrice de l'Annexe A, ou déduite du workflow. */
+  source: 'evidence_matrix' | 'workflow';
   actionCount: number;
   approvedCount: number;
   evidenceCount: number;

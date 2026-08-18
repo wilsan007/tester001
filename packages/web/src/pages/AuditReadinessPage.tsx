@@ -30,6 +30,13 @@ export function AuditReadinessPage(): JSX.Element {
         </p>
       </div>
 
+      <p className="text-sm text-slate-600">
+        {t('audit.clausesCovered', {
+          covered: data.rows.filter((row) => row.workflowId !== null).length,
+          total: data.rows.length,
+        })}
+      </p>
+
       <div className="card overflow-x-auto">
         <table className="w-full min-w-[46rem] text-left text-sm">
           <thead className="text-xs uppercase text-slate-500">
@@ -40,18 +47,30 @@ export function AuditReadinessPage(): JSX.Element {
               <th className="py-2 pr-3">{t('audit.frequency')}</th>
               <th className="py-2 pr-3">{t('audit.responsible')}</th>
               <th className="py-2 pr-3">{t('audit.evidenceCount')}</th>
-              <th className="py-2">Statut</th>
+              <th className="py-2 pr-3">{t('audit.workflow')}</th>
+              <th className="py-2">{t('audit.status')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {data.rows.map((row) => (
               <tr key={row.clause}>
                 <td className="py-2 pr-3 font-medium">{row.clause}</td>
-                <td className="py-2 pr-3">{row.operationalRequirement}</td>
+                <td className="py-2 pr-3">
+                  {row.operationalRequirement}
+                  <span
+                    className="ml-2 text-[11px] text-slate-400"
+                    title={t(`audit.source.${row.source}` as MessageKey)}
+                  >
+                    {t(`audit.source.${row.source}` as MessageKey)}
+                  </span>
+                </td>
                 <td className="py-2 pr-3 text-slate-600">{row.evidenceType}</td>
                 <td className="py-2 pr-3 text-slate-600">{row.frequency}</td>
                 <td className="py-2 pr-3 text-slate-600">{row.responsibleRole}</td>
                 <td className="py-2 pr-3 text-slate-600">{row.evidenceCount}</td>
+                <td className="py-2 pr-3 font-mono text-[11px] text-slate-400">
+                  {row.workflowId ?? '—'}
+                </td>
                 <td className="py-2">
                   <span className={`badge ${STATUS_STYLES[row.status]}`}>
                     {t(`audit.state.${row.status}` as MessageKey)}

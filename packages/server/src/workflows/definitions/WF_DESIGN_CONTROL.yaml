@@ -1,0 +1,136 @@
+# =============================================================================
+# WF_DESIGN_CONTROL — Clause 8.3
+#   FR : « Conception et développement »
+#   EN : "Design and development"
+# =============================================================================
+id: WF_DESIGN_CONTROL
+name:
+  fr: Maîtrise de la conception et du développement
+  en: Design and development control
+standard_clause: "8.3"
+version: 1
+owner_role: process_owner
+frequency: event_based
+
+actions:
+  - action_id: ACT_DES_001
+    title:
+      fr: Conduire une revue de conception
+      en: Conduct a design review
+    objective:
+      fr: Vérifier que les sorties de conception satisfont les entrées et les exigences
+      en: Verify that design outputs satisfy the design inputs and requirements
+    assigned_role: process_owner
+    evidence_required: [document, approval]
+
+    steps:
+      - step_id: ST_DES_001_01
+        sequence: 1
+        title:
+          fr: Confirmer les entrées de conception
+          en: Confirm the design inputs
+        instruction:
+          fr: >-
+            Rappelez les exigences fonctionnelles, réglementaires et issues de
+            conceptions similaires qui servent d'entrées.
+          en: >-
+            Restate the functional, statutory and similar-design requirements
+            that serve as inputs.
+        step_type: text_input
+        required: true
+        validation_rule: min_length:60
+        evidence_requirement: document
+        ai_guidance:
+          enabled: true
+          prompt_template: DESIGN_CONTROL
+          context_sources: [design_inputs, customer_requirements, regulatory_watch]
+
+      - step_id: ST_DES_001_02
+        sequence: 2
+        title:
+          fr: Enregistrer le résultat de la revue
+          en: Record the review outcome
+        instruction:
+          fr: >-
+            Concluez la revue : les sorties de conception satisfont-elles les
+            entrées ?
+          en: >-
+            Conclude the review: do the design outputs satisfy the inputs?
+        step_type: choice
+        choices: [satisfait, ecart_constate]
+        choice_labels:
+          satisfait:
+            fr: Exigences satisfaites
+            en: Requirements satisfied
+          ecart_constate:
+            fr: Écart constaté
+            en: Gap found
+        required: true
+        evidence_requirement: auto_save
+        guardrails:
+          - id: DES_REVIEW_GAP
+            condition: value == 'ecart_constate'
+            action: require_justification
+            min_length: 80
+            message:
+              fr: >-
+                Décrivez l'écart et l'action de conception nécessaire avant de
+                poursuivre vers la vérification et la validation.
+              en: >-
+                Describe the gap and the design action required before moving on
+                to verification and validation.
+
+      - step_id: ST_DES_001_03
+        sequence: 3
+        title:
+          fr: Joindre les preuves de vérification et de validation
+          en: Attach the verification and validation evidence
+        instruction:
+          fr: >-
+            Joignez les résultats d'essais, de calculs ou de validation en
+            conditions d'utilisation.
+          en: >-
+            Attach the test results, calculations or validation under intended
+            use conditions.
+        step_type: file_upload
+        required: true
+        evidence_requirement: document
+
+      - step_id: ST_DES_001_04
+        sequence: 4
+        title:
+          fr: Tracer les modifications de conception
+          en: Record the design changes
+        instruction:
+          fr: >-
+            Décrivez les modifications apportées depuis la revue précédente et
+            leur incidence sur les exigences.
+          en: >-
+            Describe the changes made since the previous review and their effect
+            on the requirements.
+        step_type: text_input
+        required: true
+        validation_rule: min_length:30
+        evidence_requirement: document
+
+      - step_id: ST_DES_001_05
+        sequence: 5
+        title:
+          fr: Valider la revue de conception
+          en: Approve the design review
+        instruction:
+          fr: Approuvez la revue de conception.
+          en: Approve the design review.
+        step_type: approval
+        choices: [approuve, rejete]
+        choice_labels:
+          approuve:
+            fr: Approuvé
+            en: Approved
+          rejete:
+            fr: Rejeté
+            en: Rejected
+        required: true
+        approver_role: quality_manager
+        segregation_of_duties: true
+        evidence_requirement: approval

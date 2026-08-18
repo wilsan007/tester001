@@ -1,0 +1,129 @@
+# =============================================================================
+# WF_RESOURCE_PROVISION — Clause 7.1
+#   FR : « Ressources »
+#   EN : "Resources"
+# =============================================================================
+id: WF_RESOURCE_PROVISION
+name:
+  fr: Mise à disposition des ressources
+  en: Resource provision
+standard_clause: "7.1"
+version: 1
+owner_role: site_manager
+frequency: annual
+
+actions:
+  - action_id: ACT_RES_001
+    title:
+      fr: Revoir les ressources nécessaires au SMQ
+      en: Review the resources required by the QMS
+    objective:
+      fr: Vérifier la disponibilité des ressources humaines, matérielles et d'environnement
+      en: Verify the availability of people, infrastructure and work environment
+    assigned_role: site_manager
+    evidence_required: [document, approval]
+
+    steps:
+      - step_id: ST_RES_001_01
+        sequence: 1
+        title:
+          fr: Identifier les besoins en ressources
+          en: Identify resource needs
+        instruction:
+          fr: >-
+            Listez les ressources nécessaires pour tenir les objectifs de la
+            période : personnel, équipements, locaux, systèmes d'information.
+          en: >-
+            List the resources needed to meet the period's objectives: people,
+            equipment, premises, information systems.
+        step_type: text_input
+        required: true
+        validation_rule: min_length:60
+        evidence_requirement: document
+        ai_guidance:
+          enabled: true
+          prompt_template: RESOURCE_NEEDS
+          context_sources: [resource_plan, process_list, objectives]
+
+      - step_id: ST_RES_001_02
+        sequence: 2
+        title:
+          fr: Vérifier l'état des équipements de surveillance et de mesure
+          en: Check the state of monitoring and measuring equipment
+        instruction:
+          fr: >-
+            Saisissez le nombre d'équipements de mesure dont l'étalonnage est
+            échu à la date du jour.
+          en: >-
+            Enter the number of measuring devices whose calibration is overdue as
+            of today.
+        step_type: number_input
+        required: true
+        validation_rule: range:0..500
+        evidence_requirement: value
+        guardrails:
+          - id: RES_CALIBRATION_OVERDUE
+            condition: value > 0
+            action: block_and_create_nc
+            nc_severity: major
+            message:
+              fr: >-
+                Un équipement de mesure hors étalonnage rend les résultats
+                inexploitables : retirez-le du service et ouvrez le traitement.
+              en: >-
+                A measuring device outside its calibration makes results
+                unusable: withdraw it from service and open the handling process.
+
+      - step_id: ST_RES_001_03
+        sequence: 3
+        title:
+          fr: Évaluer l'environnement de travail
+          en: Assess the work environment
+        instruction:
+          fr: >-
+            Concluez sur l'adéquation de l'environnement de travail (facteurs
+            physiques, sociaux, psychologiques) aux exigences des processus.
+          en: >-
+            Conclude on whether the work environment (physical, social and
+            psychological factors) suits the process requirements.
+        step_type: choice
+        choices: [adapte, ajustement_requis]
+        choice_labels:
+          adapte:
+            fr: Adapté
+            en: Suitable
+          ajustement_requis:
+            fr: Ajustement requis
+            en: Adjustment required
+        required: true
+        evidence_requirement: auto_save
+        guardrails:
+          - id: RES_ENVIRONMENT_ADJUSTMENT
+            condition: value == 'ajustement_requis'
+            action: require_justification
+            min_length: 60
+            message:
+              fr: Décrivez l'ajustement nécessaire et son échéance prévue.
+              en: Describe the required adjustment and its planned deadline.
+
+      - step_id: ST_RES_001_04
+        sequence: 4
+        title:
+          fr: Valider la revue des ressources
+          en: Approve the resource review
+        instruction:
+          fr: Approuvez la revue des ressources.
+          en: Approve the resource review.
+        step_type: approval
+        choices: [approuve, rejete]
+        choice_labels:
+          approuve:
+            fr: Approuvé
+            en: Approved
+          rejete:
+            fr: Rejeté
+            en: Rejected
+        required: true
+        approver_role: site_manager
+        segregation_of_duties: true
+        evidence_requirement: approval

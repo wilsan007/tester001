@@ -64,6 +64,24 @@ export class WorkflowRegistry {
     return new WorkflowRegistry(workflows);
   }
 
+  /**
+   * Identifiants de prompt templates référencés par les workflows publiés.
+   * Sert à vérifier au démarrage qu'aucune référence ne pointe dans le vide.
+   */
+  listReferencedPromptTemplates(): string[] {
+    const referenced = new Set<string>();
+    for (const workflow of this.byKey.values()) {
+      for (const action of workflow.actions) {
+        for (const step of action.steps) {
+          if (step.aiGuidance.enabled && step.aiGuidance.promptTemplate) {
+            referenced.add(step.aiGuidance.promptTemplate);
+          }
+        }
+      }
+    }
+    return [...referenced].sort();
+  }
+
   list(): WorkflowDefinition[] {
     return [...this.byKey.values()].sort((a, b) =>
       a.standardClause.localeCompare(b.standardClause, undefined, { numeric: true }),

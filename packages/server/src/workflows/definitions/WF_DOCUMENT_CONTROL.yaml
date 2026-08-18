@@ -1,0 +1,137 @@
+# =============================================================================
+# WF_DOCUMENT_CONTROL — Clause 7.5
+#   FR : « Informations documentées »
+#   EN : "Documented information"
+# Décomposition décrite au §4.4.3 de la spécification.
+# =============================================================================
+id: WF_DOCUMENT_CONTROL
+name:
+  fr: Maîtrise des informations documentées
+  en: Documented information control
+standard_clause: "7.5"
+version: 1
+owner_role: document_controller
+frequency: continuous
+
+actions:
+  - action_id: ACT_DOC_001
+    title:
+      fr: Contrôler un document du SMQ
+      en: Control a QMS document
+    objective:
+      fr: Garantir que le document utilisé est la version approuvée en vigueur
+      en: Ensure the document in use is the approved version in force
+    assigned_role: document_controller
+    evidence_required: [scan, document]
+
+    steps:
+      - step_id: ST_DOC_001_01
+        sequence: 1
+        title:
+          fr: Identifier la version utilisée
+          en: Identify the version in use
+        instruction:
+          fr: >-
+            Scannez le QR code du document au poste de travail pour lire sa
+            référence et sa version.
+          en: >-
+            Scan the document QR code at the workstation to read its reference
+            and version.
+        step_type: qr_scan
+        required: true
+        validation_rule: regex:^DOC-[A-Z0-9-]{3,20}$
+        evidence_requirement: scan
+        ai_guidance:
+          enabled: true
+          prompt_template: DOCUMENT_REVIEW
+          context_sources: [document_register]
+
+      - step_id: ST_DOC_001_02
+        sequence: 2
+        title:
+          fr: Comparer avec la version en vigueur
+          en: Compare with the version in force
+        instruction:
+          fr: >-
+            Indiquez si la version trouvée au poste correspond à la version
+            approuvée au registre.
+          en: >-
+            State whether the version found at the workstation matches the
+            approved version in the register.
+        step_type: choice
+        choices: [version_conforme, version_obsolete]
+        choice_labels:
+          version_conforme:
+            fr: Version conforme
+            en: Version matches
+          version_obsolete:
+            fr: Version obsolète en circulation
+            en: Obsolete version in circulation
+        required: true
+        evidence_requirement: auto_save
+        guardrails:
+          - id: DOC_OBSOLETE_IN_USE
+            condition: value == 'version_obsolete'
+            action: block_and_create_nc
+            nc_severity: major
+            message:
+              fr: >-
+                Une version obsolète en circulation doit être retirée
+                immédiatement et remplacée par la version approuvée.
+              en: >-
+                An obsolete version in circulation must be withdrawn immediately
+                and replaced by the approved version.
+
+      - step_id: ST_DOC_001_03
+        sequence: 3
+        title:
+          fr: Réaliser la revue périodique
+          en: Perform the periodic review
+        instruction:
+          fr: >-
+            Vérifiez que le document reste pertinent, qu'aucune évolution
+            réglementaire ne l'impacte et qu'aucune non-conformité ne le met en cause.
+          en: >-
+            Check that the document remains relevant, that no regulatory change
+            affects it and that no nonconformity calls it into question.
+        step_type: checkbox
+        choices: [pertinence_confirmee, veille_verifiee, nc_verifiees]
+        choice_labels:
+          pertinence_confirmee:
+            fr: Pertinence confirmée
+            en: Relevance confirmed
+          veille_verifiee:
+            fr: Veille réglementaire vérifiée
+            en: Regulatory watch checked
+          nc_verifiees:
+            fr: Non-conformités liées vérifiées
+            en: Related nonconformities checked
+        required: true
+        evidence_requirement: auto_save
+        ai_guidance:
+          enabled: true
+          prompt_template: DOCUMENT_REVIEW
+          context_sources: [document_register, regulatory_watch, recent_nc]
+
+      - step_id: ST_DOC_001_04
+        sequence: 4
+        title:
+          fr: Statuer sur le document
+          en: Decide on the document
+        instruction:
+          fr: Concluez la revue par une décision documentée.
+          en: Close the review with a documented decision.
+        step_type: choice
+        choices: [maintenu, a_reviser, obsolete]
+        choice_labels:
+          maintenu:
+            fr: Maintenu en l'état
+            en: Kept unchanged
+          a_reviser:
+            fr: À réviser
+            en: To be revised
+          obsolete:
+            fr: Rendu obsolète
+            en: Made obsolete
+        required: true
+        evidence_requirement: document

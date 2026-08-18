@@ -1,0 +1,120 @@
+# =============================================================================
+# WF_REQUIREMENTS_REVIEW — Clause 8.2
+#   FR : « Exigences relatives aux produits et services »
+#   EN : "Requirements for products and services"
+# =============================================================================
+id: WF_REQUIREMENTS_REVIEW
+name:
+  fr: Revue des exigences produit et service
+  en: Product and service requirements review
+standard_clause: "8.2"
+version: 1
+owner_role: quality_manager
+frequency: event_based
+
+actions:
+  - action_id: ACT_REQ_001
+    title:
+      fr: Revoir les exigences avant engagement
+      en: Review requirements before commitment
+    objective:
+      fr: S'assurer que l'organisation peut satisfaire les exigences qu'elle accepte
+      en: Ensure the organisation can meet the requirements it accepts
+    assigned_role: process_owner
+    evidence_required: [document, approval]
+
+    steps:
+      - step_id: ST_REQ_001_01
+        sequence: 1
+        title:
+          fr: Recenser les exigences du client
+          en: Capture the customer requirements
+        instruction:
+          fr: >-
+            Listez les exigences exprimées par le client, celles non formulées
+            mais nécessaires, et les exigences légales applicables.
+          en: >-
+            List the requirements stated by the customer, those not stated but
+            necessary, and the applicable statutory requirements.
+        step_type: text_input
+        required: true
+        validation_rule: min_length:60
+        evidence_requirement: document
+        ai_guidance:
+          enabled: true
+          prompt_template: REQUIREMENTS_REVIEW
+          context_sources: [customer_requirements, regulatory_watch, process_list]
+
+      - step_id: ST_REQ_001_02
+        sequence: 2
+        title:
+          fr: Statuer sur la capacité à satisfaire ces exigences
+          en: Decide on the ability to meet these requirements
+        instruction:
+          fr: >-
+            Concluez sur la capacité de l'organisation à satisfaire les exigences
+            recensées.
+          en: >-
+            Conclude on the organisation's ability to meet the captured
+            requirements.
+        step_type: choice
+        choices: [capacite_confirmee, ecart_identifie]
+        choice_labels:
+          capacite_confirmee:
+            fr: Capacité confirmée
+            en: Capability confirmed
+          ecart_identifie:
+            fr: Écart identifié
+            en: Gap identified
+        required: true
+        evidence_requirement: auto_save
+        guardrails:
+          - id: REQ_CAPABILITY_GAP
+            condition: value == 'ecart_identifie'
+            action: block
+            message:
+              fr: >-
+                Un écart de capacité doit être résolu ou négocié avec le client
+                avant tout engagement contractuel.
+              en: >-
+                A capability gap must be resolved or negotiated with the customer
+                before any contractual commitment.
+
+      - step_id: ST_REQ_001_03
+        sequence: 3
+        title:
+          fr: Documenter les modifications d'exigences
+          en: Document requirement changes
+        instruction:
+          fr: >-
+            Indiquez toute modification des exigences depuis la dernière revue et
+            les documents mis à jour en conséquence.
+          en: >-
+            State any change to the requirements since the last review and the
+            documents updated accordingly.
+        step_type: text_input
+        required: true
+        validation_rule: min_length:30
+        evidence_requirement: document
+
+      - step_id: ST_REQ_001_04
+        sequence: 4
+        title:
+          fr: Valider la revue
+          en: Approve the review
+        instruction:
+          fr: Approuvez la revue des exigences.
+          en: Approve the requirements review.
+        step_type: approval
+        choices: [approuve, rejete]
+        choice_labels:
+          approuve:
+            fr: Approuvé
+            en: Approved
+          rejete:
+            fr: Rejeté
+            en: Rejected
+        required: true
+        approver_role: quality_manager
+        segregation_of_duties: true
+        evidence_requirement: approval

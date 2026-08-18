@@ -329,18 +329,18 @@ export class AiDecompositionEngine {
 
     // Alias attendus par les templates du §5.2.
     const noNc = locale === 'fr' ? 'aucune NC récente' : 'no recent NC';
+
+    // Chaque source autorisée est aussi exposée sous son nom court, de sorte
+    // qu'un nouveau template puisse écrire `{document_register}` sans qu'aucun
+    // code n'ait à être modifié.
+    for (const source of allowedSources) {
+      variables[source] ??= variables[`source_${source}`] ?? unset;
+    }
+
+    // Alias historiques attendus par les templates du §5.2.
     variables['organization_context'] = variables['source_organization_chart'] ?? unset;
-    variables['process_list'] = variables['source_process_list'] ?? unset;
     variables['recent_nc_summary'] = variables['source_recent_nc'] ?? noNc;
     variables['recent_nc'] = variables['source_recent_nc'] ?? noNc;
-    variables['regulatory_watch'] = variables['source_regulatory_watch'] ?? unset;
-    variables['market_data'] = variables['source_market_data'] ?? unset;
-    variables['industry_profile'] = variables['source_industry_profile'] ?? unset;
-    variables['batch_history'] = variables['source_batch_history'] ?? unset;
-    variables['customer_requirements'] = variables['source_customer_requirements'] ?? unset;
-    variables['procedures'] = variables['source_procedures'] ?? unset;
-    variables['awareness_history'] = variables['source_awareness_history'] ?? unset;
-    variables['policy'] = variables['source_policy'] ?? unset;
     variables['production_line'] = site?.name ?? unset;
     variables['frequency'] = workflow.frequency;
 

@@ -1,0 +1,125 @@
+# =============================================================================
+# WF_STAKEHOLDER_ANALYSIS — Clause 4.2
+#   FR : « Comprendre les besoins des parties intéressées »
+#   EN : "Understanding interested party needs"
+# =============================================================================
+id: WF_STAKEHOLDER_ANALYSIS
+name:
+  fr: Revue des parties intéressées
+  en: Interested party review
+standard_clause: "4.2"
+version: 1
+owner_role: quality_manager
+frequency: annual
+
+actions:
+  - action_id: ACT_STK_001
+    title:
+      fr: Mettre à jour le registre des parties intéressées
+      en: Update the interested party register
+    objective:
+      fr: Recenser les parties intéressées pertinentes et leurs exigences applicables
+      en: Record the relevant interested parties and their applicable requirements
+    assigned_role: quality_manager
+    evidence_required: [document, approval]
+
+    steps:
+      - step_id: ST_STK_001_01
+        sequence: 1
+        title:
+          fr: Confirmer la liste des parties intéressées
+          en: Confirm the list of interested parties
+        instruction:
+          fr: >-
+            Vérifiez que la liste de l'année précédente est à jour et signalez
+            toute partie intéressée nouvelle ou disparue.
+          en: >-
+            Check that last year's list is up to date and flag any interested
+            party that is new or no longer relevant.
+        step_type: text_input
+        required: true
+        validation_rule: min_length:40
+        evidence_requirement: auto_save
+        ai_guidance:
+          enabled: true
+          prompt_template: STAKEHOLDER_REVIEW
+          context_sources: [stakeholders, previous_audit, customer_requirements]
+
+      - step_id: ST_STK_001_02
+        sequence: 2
+        title:
+          fr: Documenter les exigences applicables
+          en: Document the applicable requirements
+        instruction:
+          fr: >-
+            Pour chaque partie intéressée retenue, indiquez l'exigence à surveiller
+            et la façon dont elle est suivie.
+          en: >-
+            For each retained interested party, state the requirement to monitor
+            and how it is followed up.
+        step_type: text_input
+        required: true
+        validation_rule: min_length:60
+        evidence_requirement: document
+        ai_guidance:
+          enabled: true
+          prompt_template: STAKEHOLDER_REVIEW
+          context_sources: [stakeholders, regulatory_watch]
+
+      - step_id: ST_STK_001_03
+        sequence: 3
+        title:
+          fr: Statuer sur les exigences devenues obligatoires
+          en: Decide on requirements that became binding
+        instruction:
+          fr: >-
+            Indiquez si une exigence d'une partie intéressée est devenue une
+            obligation de conformité sur la période.
+          en: >-
+            State whether any interested party requirement became a compliance
+            obligation during the period.
+        step_type: choice
+        choices: [aucune_nouvelle, nouvelle_obligation]
+        choice_labels:
+          aucune_nouvelle:
+            fr: Aucune nouvelle obligation
+            en: No new obligation
+          nouvelle_obligation:
+            fr: Nouvelle obligation identifiée
+            en: New obligation identified
+        required: true
+        evidence_requirement: auto_save
+        guardrails:
+          - id: STK_NEW_OBLIGATION
+            condition: value == 'nouvelle_obligation'
+            action: require_justification
+            min_length: 80
+            message:
+              fr: >-
+                Décrivez l'obligation identifiée et le processus qui devra la
+                prendre en charge, afin qu'elle soit reprise dans la planification.
+              en: >-
+                Describe the identified obligation and the process that will take
+                it on, so that it is carried into planning.
+
+      - step_id: ST_STK_001_04
+        sequence: 4
+        title:
+          fr: Valider le registre
+          en: Approve the register
+        instruction:
+          fr: Approuvez la mise à jour du registre des parties intéressées.
+          en: Approve the interested party register update.
+        step_type: approval
+        choices: [approuve, rejete]
+        choice_labels:
+          approuve:
+            fr: Approuvé
+            en: Approved
+          rejete:
+            fr: Rejeté
+            en: Rejected
+        required: true
+        approver_role: quality_manager
+        segregation_of_duties: true
+        evidence_requirement: approval

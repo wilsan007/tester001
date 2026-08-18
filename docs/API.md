@@ -86,13 +86,13 @@ Le guidage refuse toute étape absente d'un workflow publié (R1 → 404 avec
 | `GET` | `/dashboard/employee` | Charge de travail personnelle |
 | `GET` | `/dashboard/manager` | Répartition par statut et par intervenant |
 | `GET` | `/dashboard/quality` | NC, CAPA, alertes d'intégrité |
-| `GET` | `/dashboard/audit-readiness` | Couverture par clause (Annexe A) |
+| `GET` | `/dashboard/audit-readiness` | Couverture par clause : lignes de l'Annexe A, complétées par les clauses couvertes par un workflow publié (`source` distingue les deux) |
 
 ## Référentiels / Reference data
 
 | Méthode | Chemin | Description |
 | --- | --- | --- |
-| `GET` | `/workflows` | Workflows publiés + couverture des 28 clauses |
+| `GET` | `/workflows` | Les 28 workflows publiés + couverture des 28 clauses |
 | `GET` | `/workflows/:workflowId` | Définition complète |
 | `GET` | `/reference/step-types` | Catalogue de l'Annexe B |
 | `GET` | `/reference/evidence-matrix` | Matrice de l'Annexe A |

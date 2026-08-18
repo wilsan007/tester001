@@ -1,0 +1,149 @@
+# =============================================================================
+# WF_OPERATIONAL_PLANNING — Clause 8.1
+#   FR : « Planification et maîtrise opérationnelles »
+#   EN : "Operational planning and control"
+# Décomposition décrite au §4.5.1 de la spécification.
+# =============================================================================
+id: WF_OPERATIONAL_PLANNING
+name:
+  fr: Planification et maîtrise opérationnelles
+  en: Operational planning and control
+standard_clause: "8.1"
+version: 1
+owner_role: quality_manager
+frequency: quarterly
+
+actions:
+  - action_id: ACT_OPS_001
+    title:
+      fr: Planifier et maîtriser une opération
+      en: Plan and control an operation
+    objective:
+      fr: Définir les critères, les contrôles et les preuves attendues d'une opération
+      en: Define the criteria, controls and expected evidence for an operation
+    assigned_role: process_owner
+    evidence_required: [document, approval]
+
+    steps:
+      - step_id: ST_OPS_001_01
+        sequence: 1
+        title:
+          fr: Définir les critères d'acceptation
+          en: Define the acceptance criteria
+        instruction:
+          fr: >-
+            Précisez les critères d'acceptation du produit ou service, y compris
+            les exigences spécifiques du client concerné.
+          en: >-
+            State the acceptance criteria for the product or service, including
+            any specific requirement from the customer concerned.
+        step_type: text_input
+        required: true
+        validation_rule: min_length:60
+        evidence_requirement: document
+        ai_guidance:
+          enabled: true
+          prompt_template: OPERATIONAL_CRITERIA
+          context_sources: [process_list, customer_requirements, control_thresholds]
+
+      - step_id: ST_OPS_001_02
+        sequence: 2
+        title:
+          fr: Déclarer les contrôles associés
+          en: Declare the associated controls
+        instruction:
+          fr: >-
+            Indiquez les contrôles réalisés pour vérifier ces critères et leur
+            fréquence.
+          en: >-
+            State the controls performed to verify these criteria and their
+            frequency.
+        step_type: text_input
+        required: true
+        validation_rule: min_length:40
+        evidence_requirement: document
+
+      - step_id: ST_OPS_001_03
+        sequence: 3
+        title:
+          fr: Qualifier le changement prévu
+          en: Qualify the planned change
+        instruction:
+          fr: >-
+            Indiquez si l'opération fait l'objet d'un changement planifié sur la
+            période.
+          en: >-
+            State whether the operation is subject to a planned change during the
+            period.
+        step_type: choice
+        choices: [aucun_changement, changement_planifie, changement_non_planifie]
+        choice_labels:
+          aucun_changement:
+            fr: Aucun changement
+            en: No change
+          changement_planifie:
+            fr: Changement planifié
+            en: Planned change
+          changement_non_planifie:
+            fr: Changement non planifié constaté
+            en: Unplanned change observed
+        required: true
+        evidence_requirement: auto_save
+        guardrails:
+          - id: OPS_UNPLANNED_CHANGE
+            condition: value == 'changement_non_planifie'
+            action: block_and_create_nc
+            nc_severity: major
+            message:
+              fr: >-
+                Un changement non planifié doit être revu et ses conséquences
+                atténuées avant la poursuite de l'opération.
+              en: >-
+                An unplanned change must be reviewed and its consequences
+                mitigated before the operation continues.
+
+      - step_id: ST_OPS_001_04
+        sequence: 4
+        title:
+          fr: Confirmer la maîtrise des processus externalisés
+          en: Confirm control of outsourced processes
+        instruction:
+          fr: >-
+            Confirmez que les processus externalisés participant à cette opération
+            sont maîtrisés.
+          en: >-
+            Confirm that the outsourced processes contributing to this operation
+            are controlled.
+        step_type: confirmation
+        choices: ["true", "false"]
+        choice_labels:
+          "true":
+            fr: Confirmé
+            en: Confirmed
+          "false":
+            fr: Non confirmé
+            en: Not confirmed
+        required: true
+        evidence_requirement: auto_save
+
+      - step_id: ST_OPS_001_05
+        sequence: 5
+        title:
+          fr: Valider le plan opérationnel
+          en: Approve the operational plan
+        instruction:
+          fr: Approuvez le plan opérationnel.
+          en: Approve the operational plan.
+        step_type: approval
+        choices: [approuve, rejete]
+        choice_labels:
+          approuve:
+            fr: Approuvé
+            en: Approved
+          rejete:
+            fr: Rejeté
+            en: Rejected
+        required: true
+        approver_role: quality_manager
+        segregation_of_duties: true
+        evidence_requirement: approval

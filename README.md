@@ -91,19 +91,27 @@ db/
 Les workflows sont des données, pas du code : ils vivent en YAML dans
 `packages/server/src/workflows/definitions/`, sont validés par Zod au démarrage,
 et sont destinés à être stockés dans `workflow_definitions.definition` (JSONB) en
-production. Six workflows sont livrés :
+production. **Les 28 clauses de la structure HLS sont couvertes** — 28 workflows,
+119 étapes exécutables :
 
-| Clause | Workflow | Couverture |
+| Chapitre | Clauses couvertes | Workflows |
 | --- | --- | --- |
-| 4.1 | `WF_CONTEXT_ANALYSIS` | Contexte interne/externe, amendement climat, approbation |
-| 5.1 | `WF_LEADERSHIP_REVIEW` | Gemba walk, culture qualité et éthique, alignement politique |
-| 6.1 | `WF_RISK_OPPORTUNITY` | Identification, criticité, traitement, approbation |
-| 8.5 | `WF_PRODUCTION_CONTROL` | Matières, température, photo, traçabilité de lot |
-| 8.7 | `WF_NC_HANDLING` | Photo, isolement, décision de traitement |
-| 10.2 | `WF_CORRECTIVE_ACTION` | Confinement, gravité, cause racine, action, validation |
+| 4 — Contexte | 4.1 · 4.2 · 4.3 · 4.4 | `WF_CONTEXT_ANALYSIS`, `WF_STAKEHOLDER_ANALYSIS`, `WF_SCOPE_DEFINITION`, `WF_PROCESS_MAPPING` |
+| 5 — Leadership | 5.1 · 5.2 · 5.3 | `WF_LEADERSHIP_REVIEW`, `WF_POLICY_MANAGEMENT`, `WF_RACI_DEFINITION` |
+| 6 — Planification | 6.1 · 6.2 · 6.3 | `WF_RISK_OPPORTUNITY`, `WF_OBJECTIVE_PLANNING`, `WF_CHANGE_PLANNING` |
+| 7 — Support | 7.1 · 7.2 · 7.3 · 7.4 · 7.5 | `WF_RESOURCE_PROVISION`, `WF_COMPETENCY_MANAGEMENT`, `WF_AWARENESS_PROGRAM`, `WF_COMMUNICATION_PLAN`, `WF_DOCUMENT_CONTROL` |
+| 8 — Opération | 8.1 → 8.7 | `WF_OPERATIONAL_PLANNING`, `WF_REQUIREMENTS_REVIEW`, `WF_DESIGN_CONTROL`, `WF_SUPPLIER_CONTROL`, `WF_PRODUCTION_CONTROL`, `WF_RELEASE_CONTROL`, `WF_NC_HANDLING` |
+| 9 — Évaluation | 9.1 · 9.2 · 9.3 | `WF_MONITORING_ANALYSIS`, `WF_INTERNAL_AUDIT`, `WF_MANAGEMENT_REVIEW` |
+| 10 — Amélioration | 10.1 · 10.2 · 10.3 | `WF_CONTINUAL_IMPROVEMENT`, `WF_CORRECTIVE_ACTION`, `WF_SYSTEM_IMPROVEMENT` |
 
-Ajouter une clause = ajouter un fichier YAML bilingue. Aucun code à écrire.
-Adding a clause = adding a bilingual YAML file. No code to write.
+Chaque workflow porte ses garde-fous — de l'avertissement au blocage avec
+création automatique de non-conformité : version documentaire obsolète en
+circulation, équipement de mesure hors étalonnage, auditeur auditant son propre
+travail, libération d'un lot portant une non-conformité ouverte, fournisseur
+sous le seuil de conformité, système jugé non adéquat en revue de direction.
+
+Modifier une clause = modifier un fichier YAML bilingue. Aucun code à écrire.
+Changing a clause = changing a bilingual YAML file. No code to write.
 
 ### La preuve est automatique / Evidence is automatic
 
@@ -176,7 +184,7 @@ workflows and execution evidence.
 
 ## Tests
 
-`npm test` exécute 37 tests, dont les cinq scénarios obligatoires du §7.4 :
+`npm test` exécute 52 tests, dont les cinq scénarios obligatoires du §7.4 :
 
 1. Exécution normale avec guidage IA → preuve avec checksum, statut `submitted`, audit log
 2. Valeur hors limite → garde-fou `TEMP_CRITICAL`, blocage, NC automatique, notification
@@ -185,7 +193,10 @@ workflows and execution evidence.
 5. Approbation par l'exécutant → `ERR_SEGREGATION_OF_DUTIES`, action inchangée
 
 S'y ajoutent les règles IA R1–R6 (avec fournisseurs simulés défaillants), la
-négociation de langue, et le moteur de garde-fous et de validation.
+négociation de langue, le moteur de garde-fous et de validation, et le catalogue
+de workflows : couverture des 28 clauses, bilinguité de chaque libellé, cohérence
+des garde-fous et des approbations, et disponibilité effective de chaque source
+de contexte référencée.
 
 ---
 

@@ -1,0 +1,112 @@
+# =============================================================================
+# WF_SCOPE_DEFINITION — Clause 4.3
+#   FR : « Déterminer le périmètre du SMQ »
+#   EN : "Determining the QMS scope"
+# =============================================================================
+id: WF_SCOPE_DEFINITION
+name:
+  fr: Définition du périmètre du SMQ
+  en: QMS scope definition
+standard_clause: "4.3"
+version: 1
+owner_role: quality_manager
+frequency: annual
+
+actions:
+  - action_id: ACT_SCOPE_001
+    title:
+      fr: Revoir le périmètre du système de management de la qualité
+      en: Review the quality management system scope
+    objective:
+      fr: Établir les frontières du SMQ et justifier chaque exclusion
+      en: Establish the QMS boundaries and justify every exclusion
+    assigned_role: quality_manager
+    evidence_required: [document, approval]
+
+    steps:
+      - step_id: ST_SCOPE_001_01
+        sequence: 1
+        title:
+          fr: Décrire les frontières du périmètre
+          en: Describe the scope boundaries
+        instruction:
+          fr: >-
+            Précisez les sites, produits, services et processus couverts par le
+            système de management de la qualité.
+          en: >-
+            State the sites, products, services and processes covered by the
+            quality management system.
+        step_type: text_input
+        required: true
+        validation_rule: min_length:60
+        evidence_requirement: document
+        ai_guidance:
+          enabled: true
+          prompt_template: SCOPE_BOUNDARIES
+          context_sources: [scope, process_list, organization_chart]
+
+      - step_id: ST_SCOPE_001_02
+        sequence: 2
+        title:
+          fr: Déclarer les exclusions
+          en: Declare the exclusions
+        instruction:
+          fr: Indiquez si une exigence est écartée du périmètre.
+          en: State whether any requirement is excluded from the scope.
+        step_type: choice
+        choices: [aucune_exclusion, exclusion_declaree]
+        choice_labels:
+          aucune_exclusion:
+            fr: Aucune exclusion
+            en: No exclusion
+          exclusion_declaree:
+            fr: Exclusion déclarée
+            en: Exclusion declared
+        required: true
+        evidence_requirement: auto_save
+        guardrails:
+          - id: SCOPE_EXCLUSION_JUSTIFICATION
+            condition: value == 'exclusion_declaree'
+            action: require_justification
+            min_length: 120
+            message:
+              fr: >-
+                Une exclusion doit être justifiée et démontrer qu'elle n'affecte
+                ni la conformité du produit ou service, ni la satisfaction client.
+              en: >-
+                An exclusion must be justified and show that it affects neither
+                product or service conformity nor customer satisfaction.
+
+      - step_id: ST_SCOPE_001_03
+        sequence: 3
+        title:
+          fr: Publier le périmètre
+          en: Publish the scope
+        instruction:
+          fr: Joignez la version du périmètre mise à disposition des parties intéressées.
+          en: Attach the scope version made available to interested parties.
+        step_type: file_upload
+        required: true
+        evidence_requirement: document
+
+      - step_id: ST_SCOPE_001_04
+        sequence: 4
+        title:
+          fr: Valider le périmètre
+          en: Approve the scope
+        instruction:
+          fr: Approuvez le périmètre du SMQ.
+          en: Approve the QMS scope.
+        step_type: approval
+        choices: [approuve, rejete]
+        choice_labels:
+          approuve:
+            fr: Approuvé
+            en: Approved
+          rejete:
+            fr: Rejeté
+            en: Rejected
+        required: true
+        approver_role: quality_manager
+        segregation_of_duties: true
+        evidence_requirement: approval

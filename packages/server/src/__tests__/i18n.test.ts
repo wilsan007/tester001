@@ -261,3 +261,42 @@ describe('Guidage IA bilingue', () => {
     expect(batchStep.guidance).toContain('Last batch conforming');
   });
 });
+
+describe('Préparation à l’audit', () => {
+  it('couvre les 28 clauses et distingue la provenance de chaque ligne', async () => {
+    const claire = await login(app, USERS.claire);
+
+    const french = await app.inject({
+      method: 'GET',
+      url: '/api/v1/dashboard/audit-readiness',
+      headers: authHeaders(claire, 'fr'),
+    });
+    const english = await app.inject({
+      method: 'GET',
+      url: '/api/v1/dashboard/audit-readiness',
+      headers: authHeaders(claire, 'en'),
+    });
+
+    const rows = french.json().rows;
+    expect(rows.length).toBe(28);
+    // Chaque clause dispose désormais d'un workflow publié.
+    expect(rows.every((row: { workflowId: string | null }) => row.workflowId !== null)).toBe(true);
+    expect(rows.some((row: { status: string }) => row.status === 'no_workflow')).toBe(false);
+
+    // Les lignes de l'Annexe A restent identifiées comme telles.
+    const matrixRow = rows.find((row: { clause: string }) => row.clause === '8.5');
+    expect(matrixRow.source).toBe('evidence_matrix');
+    const derivedRow = rows.find((row: { clause: string }) => row.clause === '7.4');
+    expect(derivedRow.source).toBe('workflow');
+
+    // Les attentes déduites d'un workflow sont elles aussi bilingues.
+    const frenchDerived = rows.find((row: { clause: string }) => row.clause === '7.4');
+    const englishDerived = english
+      .json()
+      .rows.find((row: { clause: string }) => row.clause === '7.4');
+    expect(frenchDerived.operationalRequirement).toBe('Communication');
+    expect(englishDerived.operationalRequirement).toBe('Communication');
+    expect(frenchDerived.frequency).toBe('Trimestrielle');
+    expect(englishDerived.frequency).toBe('Quarterly');
+  });
+});
