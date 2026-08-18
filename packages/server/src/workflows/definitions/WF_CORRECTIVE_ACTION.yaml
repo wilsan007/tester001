@@ -1,0 +1,133 @@
+# =============================================================================
+# WF_CORRECTIVE_ACTION — Clause 10.2
+#   FR : « Non-conformité et action corrective »
+#   EN : "Nonconformity and corrective action"
+# Décomposition décrite au §4.7.1 de la spécification.
+# =============================================================================
+id: WF_CORRECTIVE_ACTION
+name:
+  fr: Action corrective (CAPA)
+  en: Corrective action (CAPA)
+standard_clause: "10.2"
+version: 1
+owner_role: quality_manager
+frequency: event_based
+
+actions:
+  - action_id: ACT_CAPA_001
+    title:
+      fr: Traiter une non-conformité et mettre en œuvre une action corrective
+      en: Handle a nonconformity and implement a corrective action
+    objective:
+      fr: Éliminer la cause racine et démontrer l'efficacité de l'action
+      en: Eliminate the root cause and demonstrate the action's effectiveness
+    assigned_role: quality_manager
+    evidence_required: [document, approval]
+
+    steps:
+      - step_id: ST_CAPA_001_01
+        sequence: 1
+        title:
+          fr: Décrire la réaction immédiate
+          en: Describe the immediate reaction
+        instruction:
+          fr: Qu'avez-vous fait immédiatement pour limiter l'impact (confinement) ?
+          en: What did you do immediately to limit the impact (containment)?
+        step_type: text_input
+        required: true
+        validation_rule: min_length:30
+        evidence_requirement: auto_save
+        ai_guidance:
+          enabled: true
+          prompt_template: CAPA_CONTAINMENT
+          context_sources: [recent_nc, procedures]
+
+      - step_id: ST_CAPA_001_02
+        sequence: 2
+        title:
+          fr: Évaluer la gravité
+          en: Assess the severity
+        instruction:
+          fr: Évaluez la gravité de la non-conformité.
+          en: Assess the severity of the nonconformity.
+        step_type: choice
+        choices: [minor, major, critical]
+        choice_labels:
+          minor:
+            fr: Mineure
+            en: Minor
+          major:
+            fr: Majeure
+            en: Major
+          critical:
+            fr: Critique
+            en: Critical
+        required: true
+        evidence_requirement: auto_save
+        guardrails:
+          - id: CAPA_CRITICAL_NOTIFICATION
+            condition: value == 'critical'
+            action: require_approval
+            message:
+              fr: >-
+                Une non-conformité critique impose la notification immédiate du
+                responsable qualité avant la poursuite de la CAPA.
+              en: >-
+                A critical nonconformity requires immediate notification of the
+                quality manager before the CAPA continues.
+
+      - step_id: ST_CAPA_001_03
+        sequence: 3
+        title:
+          fr: Identifier la cause racine
+          en: Identify the root cause
+        instruction:
+          fr: Documentez la cause racine et l'outil d'analyse utilisé.
+          en: Document the root cause and the analysis tool used.
+        step_type: text_input
+        required: true
+        validation_rule: min_length:40
+        evidence_requirement: document
+        ai_guidance:
+          enabled: true
+          prompt_template: CAPA_ROOT_CAUSE
+          context_sources: [recent_nc, process_list]
+
+      - step_id: ST_CAPA_001_04
+        sequence: 4
+        title:
+          fr: Définir l'action corrective
+          en: Define the corrective action
+        instruction:
+          fr: >-
+            Définissez l'action éliminant la CAUSE RACINE (et non le symptôme),
+            avec responsable et échéance.
+          en: >-
+            Define the action that eliminates the ROOT CAUSE (not the symptom),
+            with an owner and a due date.
+        step_type: text_input
+        required: true
+        validation_rule: min_length:40
+        evidence_requirement: document
+
+      - step_id: ST_CAPA_001_05
+        sequence: 5
+        title:
+          fr: Valider le plan CAPA
+          en: Approve the CAPA plan
+        instruction:
+          fr: Approuvez le plan d'action corrective.
+          en: Approve the corrective action plan.
+        step_type: approval
+        choices: [approuve, rejete]
+        choice_labels:
+          approuve:
+            fr: Approuvé
+            en: Approved
+          rejete:
+            fr: Rejeté
+            en: Rejected
+        required: true
+        approver_role: quality_manager
+        segregation_of_duties: true
+        evidence_requirement: approval

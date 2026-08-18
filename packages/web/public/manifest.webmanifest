@@ -1,0 +1,12 @@
+{
+  "name": "Compliance Execution Platform — ISO 9001",
+  "short_name": "CEP ISO 9001",
+  "description": "Exécution des workflows qualité guidée sur le terrain / Field-guided quality workflow execution",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#1f6feb",
+  "lang": "fr",
+  "dir": "ltr",
+  "icons": []
+}

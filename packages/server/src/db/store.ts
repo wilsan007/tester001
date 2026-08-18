@@ -1,0 +1,177 @@
+import { randomUUID } from 'node:crypto';
+import type {
+  LocalizedText,
+  ActionInstance,
+  AiInteractionLog,
+  AuditLogEntry,
+  Capa,
+  Evidence,
+  IntegrityAlert,
+  NonConformity,
+  SecurityAlert,
+  StepSubmission,
+  UserProfile,
+} from '@cep/shared';
+
+export interface Tenant {
+  id: string;
+  name: string;
+  industry: string;
+  timezone: string;
+  requireSegregationOfDuties: boolean;
+  capaEffectivenessWaitMonths: number;
+}
+
+export interface Site {
+  id: string;
+  tenantId: string;
+  name: string;
+  timezone: string;
+}
+
+export interface Process {
+  id: string;
+  tenantId: string;
+  code: string;
+  name: LocalizedText;
+}
+
+/** Contrôle opérationnel : source unique et faisant autorité des seuils (R2). */
+export interface Control {
+  id: string;
+  tenantId: string;
+  code: string;
+  name: LocalizedText;
+  processId: string | null;
+  frequency: string;
+  targetValue: number | null;
+  minValue: number | null;
+  maxValue: number | null;
+  unit: string | null;
+  /** Exigences couvertes — « One Control → Multiple Requirements » (§1.2). */
+  requirementIds: string[];
+}
+
+export interface Requirement {
+  id: string;
+  tenantId: string;
+  standard: string;
+  clause: string;
+  /** Reformulation opérationnelle interne, bilingue (jamais le texte ISO). */
+  operationalRequirement: LocalizedText;
+}
+
+export interface StoredFile {
+  id: string;
+  tenantId: string;
+  bucket: string;
+  objectKey: string;
+  mimeType: string;
+  sizeBytes: number;
+  checksum: string;
+  uploadedBy: string;
+  uploadedAt: string;
+}
+
+/** Contexte historique servant au RAG tenant-scopé du moteur IA (§5.1). */
+export interface ContextSourceRecord {
+  id: string;
+  tenantId: string;
+  sourceKey: string;
+  reference: string;
+  /** Résumé bilingue exploité par le guidage IA. */
+  summary: LocalizedText;
+}
+
+/**
+ * Dépôt de données en mémoire.
+ *
+ * Il implémente la même sémantique d'isolation que les policies RLS de la
+ * migration 0003 : toute lecture est filtrée par `tenantId`, et un accès
+ * inter-tenant lève une erreur au lieu de retourner la ligne. La cible de
+ * production est PostgreSQL/Supabase ; cette implémentation permet d'exécuter et
+ * de tester la plateforme sans base externe.
+ */
+export class Store {
+  readonly tenants = new Map<string, Tenant>();
+  readonly sites = new Map<string, Site>();
+  readonly users = new Map<string, UserProfile>();
+  readonly processes = new Map<string, Process>();
+  readonly requirements = new Map<string, Requirement>();
+  readonly controls = new Map<string, Control>();
+  readonly actions = new Map<string, ActionInstance>();
+  readonly submissions = new Map<string, StepSubmission>();
+  readonly evidence = new Map<string, Evidence>();
+  readonly files = new Map<string, StoredFile>();
+  readonly nonConformities = new Map<string, NonConformity>();
+  readonly capas = new Map<string, Capa>();
+  readonly contextSources = new Map<string, ContextSourceRecord>();
+
+  readonly auditLog: AuditLogEntry[] = [];
+  readonly aiInteractionLog: AiInteractionLog[] = [];
+  readonly securityAlerts: SecurityAlert[] = [];
+  readonly integrityAlerts: IntegrityAlert[] = [];
+
+  newId(): string {
+    return randomUUID();
+  }
+
+  /** Équivalent applicatif de `USING (tenant_id = app_current_tenant())`. */
+  scoped<T extends { tenantId: string }>(collection: Map<string, T>, tenantId: string): T[] {
+    return [...collection.values()].filter((row) => row.tenantId === tenantId);
+  }
+
+  findScoped<T extends { tenantId: string }>(
+    collection: Map<string, T>,
+    tenantId: string,
+    id: string,
+  ): T | undefined {
+    const row = collection.get(id);
+    if (!row || row.tenantId !== tenantId) return undefined;
+    return row;
+  }
+
+  /** Retourne la ligne quel que soit son tenant — réservé à la détection d'intrusion. */
+  peekAnyTenant<T>(collection: Map<string, T>, id: string): T | undefined {
+    return collection.get(id);
+  }
+
+  usersOfTenant(tenantId: string): UserProfile[] {
+    return this.scoped(this.users, tenantId);
+  }
+
+  submissionsForAction(tenantId: string, actionId: string): StepSubmission[] {
+    return this.scoped(this.submissions, tenantId)
+      .filter((row) => row.actionId === actionId)
+      .sort((a, b) => a.submittedAt.localeCompare(b.submittedAt));
+  }
+
+  evidenceForAction(tenantId: string, actionId: string): Evidence[] {
+    return this.scoped(this.evidence, tenantId)
+      .filter((row) => row.actionId === actionId)
+      .sort((a, b) => a.capturedAt.localeCompare(b.capturedAt));
+  }
+
+  contextSourcesFor(tenantId: string, sourceKeys: string[]): ContextSourceRecord[] {
+    if (sourceKeys.length === 0) return [];
+    return this.scoped(this.contextSources, tenantId).filter((row) =>
+      sourceKeys.includes(row.sourceKey),
+    );
+  }
+
+  controlByCode(tenantId: string, code: string): Control | undefined {
+    return this.scoped(this.controls, tenantId).find((row) => row.code === code);
+  }
+
+  requirementByClause(tenantId: string, clause: string): Requirement | undefined {
+    return this.scoped(this.requirements, tenantId).find((row) => row.clause === clause);
+  }
+
+  nextReference(tenantId: string, prefix: string, collection: Map<string, { tenantId: string; reference: string }>): string {
+    const year = new Date().getUTCFullYear();
+    const existing = this.scoped(collection, tenantId).filter((row) =>
+      row.reference.startsWith(`${prefix}-${year}-`),
+    ).length;
+    return `${prefix}-${year}-${String(existing + 1).padStart(3, '0')}`;
+  }
+}

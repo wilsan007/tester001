@@ -1,0 +1,138 @@
+# =============================================================================
+# WF_CONTEXT_ANALYSIS — Clause 4.1
+#   FR : « Comprendre l'organisation et son contexte »
+#   EN : "Understanding the organisation and its context"
+#
+# Workflow métier défini par le responsable qualité (§3.2 de la spécification).
+# Priorité d'implémentation n°1 (cf. conclusion de la spécification).
+# L'IA ne peut que décomposer ces étapes ; elle n'en ajoute jamais (règle R1).
+#
+# Tout libellé destiné à un humain est bilingue : { fr: ..., en: ... }.
+# =============================================================================
+id: WF_CONTEXT_ANALYSIS
+name:
+  fr: Analyse du contexte organisationnel
+  en: Organisational context analysis
+standard_clause: "4.1"
+version: 1
+owner_role: quality_manager
+frequency: annual
+
+actions:
+  - action_id: ACT_CTX_001
+    title:
+      fr: Identifier les facteurs internes et externes
+      en: Identify internal and external factors
+    objective:
+      fr: Documenter les enjeux internes et externes pour le contexte du SMQ
+      en: Document internal and external issues relevant to the QMS context
+    assigned_role: process_owner
+    evidence_required: [document, approval]
+
+    steps:
+      - step_id: ST_CTX_001_01
+        sequence: 1
+        title:
+          fr: Lister les facteurs internes
+          en: List internal factors
+        instruction:
+          fr: >-
+            Identifiez les facteurs internes affectant votre capacité à atteindre
+            les résultats attendus (culture, organisation, compétences, processus).
+          en: >-
+            Identify the internal factors affecting your ability to achieve the
+            intended results (culture, organisation, competence, processes).
+        step_type: text_input
+        required: true
+        validation_rule: min_length:50
+        evidence_requirement: auto_save
+        ai_guidance:
+          enabled: true
+          prompt_template: CTX_INTERNAL_FACTORS
+          context_sources: [organization_chart, process_list, previous_audit]
+
+      - step_id: ST_CTX_001_02
+        sequence: 2
+        title:
+          fr: Lister les facteurs externes
+          en: List external factors
+        instruction:
+          fr: >-
+            Identifiez les facteurs externes (marché, réglementation, technologie,
+            climat si applicable).
+          en: >-
+            Identify the external factors (market, regulation, technology, climate
+            where applicable).
+        step_type: text_input
+        required: true
+        validation_rule: min_length:50
+        evidence_requirement: auto_save
+        ai_guidance:
+          enabled: true
+          prompt_template: CTX_EXTERNAL_FACTORS
+          context_sources: [regulatory_watch, market_data]
+
+      - step_id: ST_CTX_001_03
+        sequence: 3
+        title:
+          fr: Déterminer la pertinence du changement climatique
+          en: Determine climate change relevance
+        instruction:
+          fr: >-
+            L'organisation doit déterminer si le changement climatique est un enjeu
+            pertinent (amendement 2024).
+          en: >-
+            The organisation must determine whether climate change is a relevant
+            issue (2024 amendment).
+        step_type: choice
+        choices: [pertinent, non_pertinent, a_evaluer]
+        choice_labels:
+          pertinent:
+            fr: Pertinent
+            en: Relevant
+          non_pertinent:
+            fr: Non pertinent
+            en: Not relevant
+          a_evaluer:
+            fr: À évaluer
+            en: To be assessed
+        required: true
+        evidence_requirement: auto_save
+        guardrails:
+          - id: CTX_CLIMATE_JUSTIFICATION
+            condition: value == 'non_pertinent'
+            action: require_justification
+            min_length: 100
+            message:
+              fr: >-
+                Une justification d'au moins 100 caractères est requise pour écarter
+                le changement climatique du périmètre d'analyse.
+              en: >-
+                A justification of at least 100 characters is required to rule
+                climate change out of the analysis scope.
+        ai_guidance:
+          enabled: true
+          prompt_template: CTX_CLIMATE_RELEVANCE
+          context_sources: [industry_profile, regulatory_watch]
+
+      - step_id: ST_CTX_001_04
+        sequence: 4
+        title:
+          fr: Valider l'analyse
+          en: Approve the analysis
+        instruction:
+          fr: Approuvez l'analyse du contexte pour la rendre opposable en audit.
+          en: Approve the context analysis so that it stands up in an audit.
+        step_type: approval
+        required: true
+        choices: [approuve, rejete]
+        choice_labels:
+          approuve:
+            fr: Approuvé
+            en: Approved
+          rejete:
+            fr: Rejeté
+            en: Rejected
+        approver_role: quality_manager
+        segregation_of_duties: true
+        evidence_requirement: approval

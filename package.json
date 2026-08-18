@@ -1,0 +1,26 @@
+{
+  "name": "compliance-execution-platform",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Compliance Execution Platform — Module ISO 9001 avec IA Assistant Terrain",
+  "workspaces": [
+    "packages/shared",
+    "packages/server",
+    "packages/web"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "npm run build -w @cep/shared && npm run build -w @cep/server && npm run build -w @cep/web",
+    "dev": "npm run dev -w @cep/server & npm run dev -w @cep/web",
+    "dev:server": "npm run dev -w @cep/server",
+    "dev:web": "npm run dev -w @cep/web",
+    "test": "npm run test -w @cep/shared --if-present && npm run test -w @cep/server",
+    "typecheck": "npm run typecheck -w @cep/shared && npm run typecheck -w @cep/server && npm run typecheck -w @cep/web",
+    "lint": "npm run typecheck"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3"
+  }
+}

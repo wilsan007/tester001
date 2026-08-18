@@ -1,0 +1,111 @@
+# =============================================================================
+# WF_PRODUCTION_CONTROL — Clause 8.5
+#   FR : « Maîtrise de la production et du service »
+#   EN : "Production and service provision"
+# Décomposition terrain décrite au §4.5.2 de la spécification.
+#
+# Les seuils (min/max/cible) sont la propriété du workflow et de la table
+# `controls`. L'IA les lit et les rappelle ; elle ne les modifie jamais (R2).
+# =============================================================================
+id: WF_PRODUCTION_CONTROL
+name:
+  fr: Contrôle en cours de production
+  en: In-process production control
+standard_clause: "8.5"
+version: 1
+owner_role: quality_manager
+frequency: per_batch
+
+actions:
+  - action_id: ACT_PROD_001
+    title:
+      fr: Réaliser le contrôle en cours de production
+      en: Perform the in-process production control
+    objective:
+      fr: Assurer la conformité du produit pendant la fabrication et en tracer la preuve
+      en: Ensure product conformity during manufacturing and record the evidence
+    assigned_role: operator
+    evidence_required: [value, photo, scan]
+
+    steps:
+      - step_id: ST_PROD_001_01
+        sequence: 1
+        title:
+          fr: Vérifier les matières premières
+          en: Verify incoming materials
+        instruction:
+          fr: Scannez le lot de matière première et confirmez son étiquetage.
+          en: Scan the raw material batch and confirm its labelling.
+        step_type: barcode_scan
+        required: true
+        validation_rule: regex:^LOT-[0-9]{6}$
+        evidence_requirement: scan
+        ai_guidance:
+          enabled: true
+          prompt_template: PROD_CONTROL
+          context_sources: [batch_history, incoming_inspection]
+
+      - step_id: ST_PROD_001_02
+        sequence: 2
+        title:
+          fr: Contrôler la température de la chambre froide
+          en: Check the cold room temperature
+        instruction:
+          fr: Relevez la température affichée avant démarrage de la ligne.
+          en: Read the displayed temperature before starting the line.
+        step_type: number_input
+        unit: "°C"
+        required: true
+        validation_rule: range:-5..10
+        evidence_requirement: value
+        guardrails:
+          - id: TEMP_CRITICAL
+            condition: value > 4
+            action: block_and_create_nc
+            nc_severity: critical
+            message:
+              fr: >-
+                Température supérieure au maximum configuré (4 °C) : arrêt immédiat,
+                isolement du lot et alerte du responsable qualité.
+              en: >-
+                Temperature above the configured maximum (4 °C): stop immediately,
+                quarantine the batch and alert the quality manager.
+          - id: TEMP_LOW_WARNING
+            condition: value < 2
+            action: warn
+            message:
+              fr: Température inférieure à la cible — vérifiez le réglage du groupe froid.
+              en: Temperature below target — check the refrigeration unit setting.
+        ai_guidance:
+          enabled: true
+          prompt_template: PROD_CONTROL
+          context_sources: [control_thresholds, recent_nc]
+
+      - step_id: ST_PROD_001_03
+        sequence: 3
+        title:
+          fr: Photographier le point de contrôle
+          en: Photograph the control point
+        instruction:
+          fr: Prenez une photo du poste au moment du contrôle.
+          en: Take a photo of the workstation at the time of the control.
+        step_type: photo
+        required: true
+        evidence_requirement: photo
+
+      - step_id: ST_PROD_001_04
+        sequence: 4
+        title:
+          fr: Enregistrer la traçabilité du lot
+          en: Record batch traceability
+        instruction:
+          fr: Saisissez le numéro de lot produit et les lots de matières utilisés.
+          en: Enter the produced batch number and the raw material batches used.
+        step_type: text_input
+        required: true
+        validation_rule: min_length:6
+        evidence_requirement: auto_save
+        ai_guidance:
+          enabled: true
+          prompt_template: PROD_TRACEABILITY
+          context_sources: [batch_history]

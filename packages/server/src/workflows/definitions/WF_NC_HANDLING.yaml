@@ -1,0 +1,103 @@
+# =============================================================================
+# WF_NC_HANDLING — Clause 8.7
+#   FR : « Maîtrise des sorties non conformes »
+#   EN : "Control of nonconforming outputs"
+# Décomposition décrite au §4.5.3 de la spécification.
+# =============================================================================
+id: WF_NC_HANDLING
+name:
+  fr: Traitement d'une sortie non conforme
+  en: Nonconforming output handling
+standard_clause: "8.7"
+version: 1
+owner_role: quality_manager
+frequency: event_based
+
+actions:
+  - action_id: ACT_NC_001
+    title:
+      fr: Traiter une sortie non conforme
+      en: Handle a nonconforming output
+    objective:
+      fr: Identifier, isoler et statuer sur un produit ou service non conforme
+      en: Identify, quarantine and decide on a nonconforming product or service
+    assigned_role: operator
+    evidence_required: [photo, document]
+
+    steps:
+      - step_id: ST_NC_001_01
+        sequence: 1
+        title:
+          fr: Photographier la non-conformité
+          en: Photograph the nonconformity
+        instruction:
+          fr: Prenez une photo du produit non conforme avant isolement.
+          en: Take a photo of the nonconforming product before quarantine.
+        step_type: photo
+        required: true
+        evidence_requirement: photo
+
+      - step_id: ST_NC_001_02
+        sequence: 2
+        title:
+          fr: Scanner l'emplacement d'isolement
+          en: Scan the quarantine location
+        instruction:
+          fr: >-
+            Appliquez l'étiquette « NON CONFORME » puis scannez l'emplacement de
+            quarantaine.
+          en: >-
+            Apply the "NONCONFORMING" label, then scan the quarantine location.
+        step_type: qr_scan
+        required: true
+        validation_rule: regex:^QUAR-[A-Z0-9]{3,10}$
+        evidence_requirement: scan
+
+      - step_id: ST_NC_001_03
+        sequence: 3
+        title:
+          fr: Choisir l'action de traitement
+          en: Choose the disposition
+        instruction:
+          fr: Sélectionnez la décision de traitement de la sortie non conforme.
+          en: Select the disposition decision for the nonconforming output.
+        step_type: choice
+        choices:
+          - correction_immediate
+          - reparation
+          - reclassement
+          - rebut
+          - acceptation_sous_concession
+        choice_labels:
+          correction_immediate:
+            fr: Correction immédiate
+            en: Immediate correction
+          reparation:
+            fr: Réparation
+            en: Repair
+          reclassement:
+            fr: Reclassement
+            en: Regrading
+          rebut:
+            fr: Rebut
+            en: Scrap
+          acceptation_sous_concession:
+            fr: Acceptation sous concession
+            en: Acceptance under concession
+        required: true
+        evidence_requirement: auto_save
+        guardrails:
+          - id: NC_CONCESSION_REQUIRES_CLIENT
+            condition: value == 'acceptation_sous_concession'
+            action: require_client_authorization
+            message:
+              fr: >-
+                L'acceptation sous concession exige l'autorisation écrite du client
+                lorsque des exigences réglementaires ou contractuelles s'appliquent.
+              en: >-
+                Acceptance under concession requires written customer authorisation
+                where regulatory or contractual requirements apply.
+        ai_guidance:
+          enabled: true
+          prompt_template: NC_DISPOSITION
+          context_sources: [customer_requirements, recent_nc]

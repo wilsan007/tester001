@@ -1,0 +1,123 @@
+# =============================================================================
+# WF_RISK_OPPORTUNITY — Clause 6.1
+#   FR : « Actions pour traiter les risques et opportunités »
+#   EN : "Actions to address risks and opportunities"
+# Décomposition décrite au §4.3.1.
+#
+# Le seuil de criticité imposant un traitement est une donnée de configuration du
+# tenant, portée par le workflow. L'IA ne le calcule ni ne le propose (R2).
+# =============================================================================
+id: WF_RISK_OPPORTUNITY
+name:
+  fr: Registre des risques et opportunités
+  en: Risk and opportunity register
+standard_clause: "6.1"
+version: 1
+owner_role: quality_manager
+frequency: annual
+
+actions:
+  - action_id: ACT_RISK_001
+    title:
+      fr: Mettre à jour le registre des risques et opportunités
+      en: Update the risk and opportunity register
+    objective:
+      fr: Identifier, évaluer et traiter les risques affectant la conformité
+      en: Identify, assess and treat the risks affecting conformity
+    assigned_role: process_owner
+    evidence_required: [document, approval]
+
+    steps:
+      - step_id: ST_RISK_001_01
+        sequence: 1
+        title:
+          fr: Identifier le risque
+          en: Identify the risk
+        instruction:
+          fr: Décrivez un risque lié à vos processus opérationnels.
+          en: Describe a risk related to your operational processes.
+        step_type: text_input
+        required: true
+        validation_rule: min_length:40
+        evidence_requirement: auto_save
+        ai_guidance:
+          enabled: true
+          prompt_template: RISK_IDENTIFICATION
+          context_sources: [recent_nc, process_list]
+
+      - step_id: ST_RISK_001_02
+        sequence: 2
+        title:
+          fr: Évaluer la criticité
+          en: Assess the criticality
+        instruction:
+          fr: >-
+            Saisissez le score de criticité inhérent (vraisemblance × impact) selon
+            la matrice configurée par votre organisation.
+          en: >-
+            Enter the inherent criticality score (likelihood × impact) according to
+            the matrix configured by your organisation.
+        step_type: number_input
+        required: true
+        validation_rule: range:1..25
+        evidence_requirement: value
+        guardrails:
+          - id: RISK_ABOVE_TREATMENT_THRESHOLD
+            condition: value > 12
+            action: require_justification
+            min_length: 60
+            message:
+              fr: >-
+                Le score dépasse le seuil de traitement configuré (12) : une action
+                de traitement doit être décrite avant soumission.
+              en: >-
+                The score exceeds the configured treatment threshold (12): a
+                treatment action must be described before submission.
+
+      - step_id: ST_RISK_001_03
+        sequence: 3
+        title:
+          fr: Choisir le traitement
+          en: Choose the treatment
+        instruction:
+          fr: Sélectionnez l'option de traitement du risque.
+          en: Select the risk treatment option.
+        step_type: choice
+        choices: [eviter, accepter, reduire, transferer]
+        choice_labels:
+          eviter:
+            fr: Éviter
+            en: Avoid
+          accepter:
+            fr: Accepter
+            en: Accept
+          reduire:
+            fr: Réduire
+            en: Reduce
+          transferer:
+            fr: Transférer
+            en: Transfer
+        required: true
+        evidence_requirement: auto_save
+
+      - step_id: ST_RISK_001_04
+        sequence: 4
+        title:
+          fr: Valider le registre
+          en: Approve the register
+        instruction:
+          fr: Approuvez la mise à jour du registre des risques.
+          en: Approve the risk register update.
+        step_type: approval
+        choices: [approuve, rejete]
+        choice_labels:
+          approuve:
+            fr: Approuvé
+            en: Approved
+          rejete:
+            fr: Rejeté
+            en: Rejected
+        required: true
+        approver_role: quality_manager
+        segregation_of_duties: true
+        evidence_requirement: approval

@@ -1,0 +1,116 @@
+# =============================================================================
+# WF_LEADERSHIP_REVIEW — Clause 5.1
+#   FR : « Leadership et engagement »
+#   EN : "Leadership and commitment"
+# Décomposition décrite au §4.2.1. Intègre la promotion explicite de la culture
+# qualité et du comportement éthique.
+# =============================================================================
+id: WF_LEADERSHIP_REVIEW
+name:
+  fr: Engagement de la direction
+  en: Leadership commitment
+standard_clause: "5.1"
+version: 1
+owner_role: site_manager
+frequency: quarterly
+
+actions:
+  - action_id: ACT_LEAD_001
+    title:
+      fr: Démontrer l'engagement de la direction
+      en: Demonstrate leadership commitment
+    objective:
+      fr: Apporter la preuve terrain de l'engagement et de la culture qualité
+      en: Provide field evidence of commitment and of the quality culture
+    assigned_role: site_manager
+    evidence_required: [photo, document]
+
+    steps:
+      - step_id: ST_LEAD_001_01
+        sequence: 1
+        title:
+          fr: Réaliser une visite de management (gemba walk)
+          en: Carry out a management walk (gemba walk)
+        instruction:
+          fr: >-
+            Photographiez un point de contrôle qualité en cours d'exécution lors de
+            votre visite terrain.
+          en: >-
+            Photograph a quality control being performed during your field visit.
+        step_type: photo
+        required: true
+        evidence_requirement: photo
+        ai_guidance:
+          enabled: true
+          prompt_template: LEAD_GEMBA_WALK
+          context_sources: [process_list, recent_nc]
+
+      - step_id: ST_LEAD_001_02
+        sequence: 2
+        title:
+          fr: Noter un point fort et une opportunité
+          en: Note a strength and an opportunity
+        instruction:
+          fr: Notez un point positif observé et une opportunité d'amélioration.
+          en: Note one positive observation and one improvement opportunity.
+        step_type: text_input
+        required: true
+        validation_rule: min_length:40
+        evidence_requirement: auto_save
+
+      - step_id: ST_LEAD_001_03
+        sequence: 3
+        title:
+          fr: Documenter une action de culture qualité ou d'éthique
+          en: Document a quality-culture or ethics action
+        instruction:
+          fr: >-
+            Décrivez une action concrète de promotion de la culture qualité ou du
+            comportement éthique menée sur la période.
+          en: >-
+            Describe a concrete action promoting the quality culture or ethical
+            behaviour carried out during the period.
+        step_type: text_input
+        required: true
+        validation_rule: min_length:40
+        evidence_requirement: document
+        ai_guidance:
+          enabled: true
+          prompt_template: LEAD_QUALITY_CULTURE
+          context_sources: [awareness_history, policy]
+
+      - step_id: ST_LEAD_001_04
+        sequence: 4
+        title:
+          fr: Vérifier l'alignement politique / stratégie
+          en: Check policy / strategy alignment
+        instruction:
+          fr: >-
+            Comparez les objectifs stratégiques de l'année avec la politique qualité
+            et concluez sur leur cohérence.
+          en: >-
+            Compare the year's strategic objectives with the quality policy and
+            conclude on their consistency.
+        step_type: choice
+        choices: [conforme, revision_necessaire]
+        choice_labels:
+          conforme:
+            fr: Cohérent
+            en: Consistent
+          revision_necessaire:
+            fr: Révision nécessaire
+            en: Revision required
+        required: true
+        evidence_requirement: auto_save
+        guardrails:
+          - id: LEAD_POLICY_MISALIGNMENT
+            condition: value == 'revision_necessaire'
+            action: require_justification
+            min_length: 80
+            message:
+              fr: >-
+                Précisez l'écart constaté entre la politique qualité et la direction
+                stratégique afin de déclencher la révision.
+              en: >-
+                Describe the gap between the quality policy and the strategic
+                direction so that the revision can be triggered.
