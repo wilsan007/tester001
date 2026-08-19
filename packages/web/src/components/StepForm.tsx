@@ -17,6 +17,26 @@ interface Props {
  * Formulaire d'une étape, rendu selon son type (Annexe B).
  * Les libellés d'options viennent de l'API, déjà traduits.
  */
+/**
+ * Traduit une règle de validation en exemple lisible.
+ *
+ * Afficher l'expression régulière brute (« ^LOT-[0-9]{6}$ ») à un opérateur ne
+ * l'aide pas : on lui montre un exemple de saisie valide.
+ */
+function formatHint(rule: string | undefined): string | undefined {
+  if (!rule?.startsWith('regex:')) return undefined;
+  const pattern = rule.slice('regex:'.length);
+  const example = pattern
+    .replace(/^\^/, '')
+    .replace(/\$$/, '')
+    .replace(/\[0-9\]\{(\d+)(,\d+)?\}/g, (_, count: string) => '0'.repeat(Number(count)))
+    .replace(/\[A-Z0-9\]\{(\d+)(,\d+)?\}/g, (_, count: string) => 'A'.repeat(Number(count)))
+    .replace(/\\d\{(\d+)\}/g, (_, count: string) => '0'.repeat(Number(count)));
+  // Si le motif contient encore de la syntaxe, on s'abstient plutôt que
+  // d'afficher quelque chose de trompeur.
+  return /[\[\]{}()^$*+?\\|]/.test(example) ? undefined : example;
+}
+
 export function StepForm({
   step,
   submission,
@@ -161,7 +181,7 @@ export function StepForm({
           onChange={(event) => setValue(event.target.value)}
           disabled={disabled}
           required={step.required}
-          placeholder={step.validationRule?.startsWith('regex:') ? step.validationRule.slice(6) : undefined}
+          placeholder={formatHint(step.validationRule)}
         />
       ) : null}
 

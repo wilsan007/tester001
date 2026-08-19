@@ -56,11 +56,8 @@ export function AuditReadinessPage(): JSX.Element {
               <tr key={row.clause}>
                 <td className="py-2 pr-3 font-medium">{row.clause}</td>
                 <td className="py-2 pr-3">
-                  {row.operationalRequirement}
-                  <span
-                    className="ml-2 text-[11px] text-slate-400"
-                    title={t(`audit.source.${row.source}` as MessageKey)}
-                  >
+                  <span className="block">{row.operationalRequirement}</span>
+                  <span className="mt-0.5 block text-[11px] uppercase tracking-wide text-slate-400">
                     {t(`audit.source.${row.source}` as MessageKey)}
                   </span>
                 </td>
