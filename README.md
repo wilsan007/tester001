@@ -223,3 +223,4 @@ la plateforme sans base externe. Le portage vers PostgreSQL se limite à remplac
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — architecture détaillée, flux d'exécution, moteur IA
 - [`docs/API.md`](docs/API.md) — référence des endpoints (§7.2)
 - [`docs/I18N.md`](docs/I18N.md) — modèle d'internationalisation et procédure d'ajout d'une langue
+- [`docs/AUDIT-CAHIER-DES-CHARGES.md`](docs/AUDIT-CAHIER-DES-CHARGES.md) — audit de conformité au cahier des charges de la plateforme : ce qui est réalisé, ce qui est partiel, ce qui manque
