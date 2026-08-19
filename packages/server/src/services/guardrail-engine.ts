@@ -1,6 +1,19 @@
 import type { Guardrail, LocalizedText, StepDefinition } from '@cep/shared';
 
 /**
+ * Bornes du contrôle opérationnel rattaché à l'étape.
+ *
+ * Elles proviennent de la table `controls`, donc du tenant et du site : le même
+ * workflow s'applique à une chambre froide à 4 °C, à un bain de dégraissage à
+ * 65 °C et à une matière injectée à 240 °C sans être réécrit.
+ */
+export interface ControlThresholds {
+  min: number | null;
+  max: number | null;
+  target: number | null;
+}
+
+/**
  * Moteur de garde-fous.
  *
  * Les conditions sont écrites dans un sous-ensemble volontairement minimal :
@@ -16,6 +29,13 @@ const OPERATORS = ['>=', '<=', '==', '!=', '>', '<'] as const;
 type Operator = (typeof OPERATORS)[number];
 
 const VALUE_OPERANDS = new Set(['value', 'choice', 'score', 'measure']);
+
+/** Références admises vers les bornes du contrôle, côté droit de la condition. */
+const CONTROL_REFERENCES: Record<string, keyof ControlThresholds> = {
+  'control.min': 'min',
+  'control.max': 'max',
+  'control.target': 'target',
+};
 
 export interface ParsedCondition {
   operand: string;
@@ -45,6 +65,27 @@ function parseLiteral(raw: string): string | number {
   const numeric = Number(raw);
   if (!Number.isNaN(numeric) && raw.length > 0) return numeric;
   return raw;
+}
+
+/**
+ * Résout le littéral d'une condition lorsqu'il désigne une borne du contrôle.
+ *
+ * Retourne `undefined` lorsque la borne est référencée mais absente du
+ * paramétrage : le garde-fou ne peut alors pas être évalué, et l'appelant doit
+ * le signaler plutôt que de le considérer comme non déclenché.
+ */
+function resolveLiteral(
+  literal: string | number,
+  thresholds: ControlThresholds | null,
+): { value: string | number } | { unresolved: string } {
+  if (typeof literal !== 'string') return { value: literal };
+
+  const reference = CONTROL_REFERENCES[literal];
+  if (!reference) return { value: literal };
+
+  const resolved = thresholds?.[reference];
+  if (resolved === null || resolved === undefined) return { unresolved: literal };
+  return { value: resolved };
 }
 
 function compare(left: string | number | null, operator: Operator, right: string | number): boolean {
@@ -89,19 +130,32 @@ export interface GuardrailOutcome {
   requiredJustificationLength: number | null;
   /** Messages terrain bilingues à restituer à l'employé. */
   messages: LocalizedText[];
+  /**
+   * Garde-fous impossibles à évaluer faute de borne configurée sur le contrôle.
+   * Ce sont des écarts de paramétrage, pas des dépassements.
+   */
+  unresolved: Array<{ guardrailId: string; reference: string }>;
 }
 
 /** Évalue tous les garde-fous d'une étape pour la valeur soumise. */
 export function evaluateGuardrails(
   step: StepDefinition,
   submittedValue: string | null,
+  thresholds: ControlThresholds | null = null,
 ): GuardrailOutcome {
+  const unresolved: Array<{ guardrailId: string; reference: string }> = [];
+
   const evaluations: GuardrailEvaluation[] = step.guardrails.map((guardrail) => {
     const parsed = parseCondition(guardrail.condition);
-    const triggered = VALUE_OPERANDS.has(parsed.operand)
-      ? compare(submittedValue, parsed.operator, parsed.literal)
-      : false;
-    return { guardrail, triggered };
+    if (!VALUE_OPERANDS.has(parsed.operand)) return { guardrail, triggered: false };
+
+    const literal = resolveLiteral(parsed.literal, thresholds);
+    if ('unresolved' in literal) {
+      unresolved.push({ guardrailId: guardrail.id, reference: literal.unresolved });
+      return { guardrail, triggered: false };
+    }
+
+    return { guardrail, triggered: compare(submittedValue, parsed.operator, literal.value) };
   });
 
   const triggered = evaluations.filter((item) => item.triggered).map((item) => item.guardrail);
@@ -126,5 +180,6 @@ export function evaluateGuardrails(
     messages: triggered
       .map((guardrail) => guardrail.message)
       .filter((message): message is LocalizedText => message !== undefined),
+    unresolved,
   };
 }

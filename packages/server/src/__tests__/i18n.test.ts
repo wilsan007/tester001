@@ -168,8 +168,8 @@ describe('Référentiels et workflows bilingues', () => {
 
     const frenchStep = french.json().definition.steps[1];
     const englishStep = english.json().definition.steps[1];
-    expect(frenchStep.title).toBe('Contrôler la température de la chambre froide');
-    expect(englishStep.title).toBe('Check the cold room temperature');
+    expect(frenchStep.title).toBe('Relever le paramètre critique du procédé');
+    expect(englishStep.title).toBe('Record the critical process parameter');
     expect(frenchStep.choiceLabels ?? null).toBe(null);
   });
 
@@ -223,8 +223,8 @@ describe('Guidage IA bilingue', () => {
     expect(french.json().guidance.locale).toBe('fr');
     expect(english.json().guidance.locale).toBe('en');
 
-    expect(french.json().guidance.title).toBe('Contrôler la température de la chambre froide');
-    expect(english.json().guidance.title).toBe('Check the cold room temperature');
+    expect(french.json().guidance.title).toBe('Relever le paramètre critique du procédé');
+    expect(english.json().guidance.title).toBe('Record the critical process parameter');
 
     const frenchThresholds = french
       .json()

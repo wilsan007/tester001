@@ -184,7 +184,7 @@ workflows and execution evidence.
 
 ## Tests
 
-`npm test` exécute 67 tests, dont les cinq scénarios obligatoires du §7.4 :
+`npm test` exécute 91 tests, dont les cinq scénarios obligatoires du §7.4 :
 
 1. Exécution normale avec guidage IA → preuve avec checksum, statut `submitted`, audit log
 2. Valeur hors limite → garde-fou `TEMP_CRITICAL`, blocage, NC automatique, notification
@@ -225,3 +225,4 @@ la plateforme sans base externe. Le portage vers PostgreSQL se limite à remplac
 - [`docs/I18N.md`](docs/I18N.md) — modèle d'internationalisation et procédure d'ajout d'une langue
 - [`docs/AUDIT-CAHIER-DES-CHARGES.md`](docs/AUDIT-CAHIER-DES-CHARGES.md) — audit de conformité au cahier des charges de la plateforme : ce qui est réalisé, ce qui est partiel, ce qui manque
 - [`docs/REVUE-LOGIQUE-METIER.md`](docs/REVUE-LOGIQUE-METIER.md) — revue de fond (autorisations, états, suppression, traçabilité) : 20 défauts, leurs correctifs et leurs tests
+- [`docs/SCENARIOS-ENTREPRISES.md`](docs/SCENARIOS-ENTREPRISES.md) — deux entreprises en première certification : paramètres, justification des chiffres, historique généré

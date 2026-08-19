@@ -7,3 +7,4 @@ export * from './workflow.js';
 export * from './runtime.js';
 export * from './retention.js';
 export * from './ai.js';
+export * from './programme.js';

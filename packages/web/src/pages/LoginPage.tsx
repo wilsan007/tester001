@@ -5,20 +5,27 @@ import { useLogin } from '../api/hooks.js';
 import { ApiError } from '../api/client.js';
 import { LanguageSwitcher } from '../components/LanguageSwitcher.js';
 
-/** Comptes du jeu de démonstration, affichés pour faciliter la prise en main. */
+/**
+ * Comptes du jeu de démonstration.
+ *
+ * Deux organisations engagées dans une première certification, plus le jeu
+ * technique minimal utilisé par les tests.
+ */
 const DEMO_ACCOUNTS = [
-  { email: 'marie@demo.test', role: 'operator' },
-  { email: 'paul@demo.test', role: 'process_owner' },
-  { email: 'claire@demo.test', role: 'quality_manager' },
-  { email: 'sofia@demo.test', role: 'site_manager' },
-  { email: 'pierre@beta.test', role: 'operator · tenant Beta' },
+  { email: 'helene@verdier-industries.fr', role: 'quality_manager · Verdier, 3 sites' },
+  { email: 'thierry@verdier-industries.fr', role: 'site_manager · Verdier' },
+  { email: 'olivier@verdier-industries.fr', role: 'operator · Saint-Étienne' },
+  { email: 'yannick@verdier-industries.fr', role: 'operator · Roanne' },
+  { email: 'camille@novaplast-ouest.fr', role: 'quality_manager · Novaplast, 1 site' },
+  { email: 'malik@novaplast-ouest.fr', role: 'operator · Nantes' },
+  { email: 'marie@demo.test', role: 'operator · jeu technique' },
 ];
 
 export function LoginPage(): JSX.Element {
   const { t } = useI18n();
   const navigate = useNavigate();
   const login = useLogin();
-  const [email, setEmail] = useState('marie@demo.test');
+  const [email, setEmail] = useState('helene@verdier-industries.fr');
   const [password, setPassword] = useState('demo');
 
   const submit = (event: React.FormEvent) => {

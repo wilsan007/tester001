@@ -333,7 +333,7 @@ describe('Traçabilité enrichie', () => {
     const { why } = trace.json().trace;
     expect(why.clause).toBe('8.5');
     // Le contrôle vient de la définition du workflow, pas d'une devinette.
-    expect(why.controlCode).toBe('CTRL_TEMP_CHAMBRE_FROIDE');
+    expect(why.controlCode).toBe('CTRL_PARAM_CRITIQUE');
     expect(why.controlId).toBeTruthy();
     expect(why.requirement).toContain('production');
   });

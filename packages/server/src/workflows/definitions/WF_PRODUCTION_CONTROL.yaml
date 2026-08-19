@@ -48,37 +48,47 @@ actions:
       - step_id: ST_PROD_001_02
         sequence: 2
         title:
-          fr: Contrôler la température de la chambre froide
-          en: Check the cold room temperature
+          fr: Relever le paramètre critique du procédé
+          en: Record the critical process parameter
         instruction:
-          fr: Relevez la température affichée avant démarrage de la ligne.
-          en: Read the displayed temperature before starting the line.
+          fr: >-
+            Relevez la valeur affichée du paramètre surveillé avant démarrage,
+            et comparez-la aux bornes de votre contrôle.
+          en: >-
+            Read the displayed value of the monitored parameter before start-up,
+            and compare it with your control's limits.
         step_type: number_input
-        unit: "°C"
-        # Rattachement explicite au contrôle portant les seuils : la preuve
-        # produite pointe vers lui, et l'IA lit ses valeurs sans les inventer.
-        control_code: CTRL_TEMP_CHAMBRE_FROIDE
+        # Rattachement explicite au contrôle : il porte l'unité, les bornes et la
+        # cible. Le même workflow sert ainsi une chambre froide à 4 °C, un bain de
+        # traitement à 65 °C ou une matière injectée à 240 °C, sans réécriture.
+        control_code: CTRL_PARAM_CRITIQUE
         required: true
-        validation_rule: range:-5..10
+        # Bornes de plausibilité de saisie uniquement : les limites qui font foi
+        # sont celles du contrôle, jamais celles du workflow (§5.3).
+        validation_rule: range:-80..500
         evidence_requirement: value
         guardrails:
-          - id: TEMP_CRITICAL
-            condition: value > 4
+          - id: PARAM_ABOVE_MAX
+            condition: value > control.max
             action: block_and_create_nc
             nc_severity: critical
             message:
               fr: >-
-                Température supérieure au maximum configuré (4 °C) : arrêt immédiat,
-                isolement du lot et alerte du responsable qualité.
+                Valeur supérieure au maximum enregistré pour ce contrôle : arrêt
+                immédiat, isolement du lot et alerte du responsable qualité.
               en: >-
-                Temperature above the configured maximum (4 °C): stop immediately,
-                quarantine the batch and alert the quality manager.
-          - id: TEMP_LOW_WARNING
-            condition: value < 2
+                Value above the maximum recorded for this control: stop
+                immediately, quarantine the batch and alert the quality manager.
+          - id: PARAM_BELOW_MIN
+            condition: value < control.min
             action: warn
             message:
-              fr: Température inférieure à la cible — vérifiez le réglage du groupe froid.
-              en: Temperature below target — check the refrigeration unit setting.
+              fr: >-
+                Valeur inférieure au minimum enregistré — vérifiez le réglage
+                avant de poursuivre.
+              en: >-
+                Value below the recorded minimum — check the setting before
+                continuing.
         ai_guidance:
           enabled: true
           prompt_template: PROD_CONTROL

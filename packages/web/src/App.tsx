@@ -8,6 +8,7 @@ import { DashboardPage } from './pages/DashboardPage.js';
 import { QualityPage } from './pages/QualityPage.js';
 import { AuditReadinessPage } from './pages/AuditReadinessPage.js';
 import { WorkflowsPage } from './pages/WorkflowsPage.js';
+import { ProgrammePage } from './pages/ProgrammePage.js';
 
 export function App(): JSX.Element {
   const token = useSession((state) => state.token);
@@ -29,6 +30,7 @@ export function App(): JSX.Element {
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/quality" element={<QualityPage />} />
         <Route path="/audit-readiness" element={<AuditReadinessPage />} />
+        <Route path="/programme" element={<ProgrammePage />} />
         <Route path="/workflows" element={<WorkflowsPage />} />
         <Route path="*" element={<Navigate to="/actions" replace />} />
       </Route>

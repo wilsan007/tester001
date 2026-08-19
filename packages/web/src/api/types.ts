@@ -192,3 +192,50 @@ export interface WorkflowsResponse {
     implemented: boolean;
   }>;
 }
+
+export interface ProgrammeResponse {
+  programme: {
+    driver: string;
+    kickoffDate: string;
+    targetCertificationDate: string;
+    siteCount: number;
+    sampledSiteCount: number;
+    employeeCount: number;
+    phases: Array<{
+      key: string;
+      plannedStart: string;
+      plannedEnd: string;
+      actualEnd: string | null;
+      status: 'done' | 'in_progress' | 'planned';
+      internalEffortDays: number;
+      consultingDays: number;
+      objective: string;
+      deliverables: string[];
+    }>;
+    milestones: Array<{
+      key: string;
+      label: string;
+      date: string;
+      achieved: boolean;
+      detail: string | null;
+    }>;
+    budget: {
+      currency: string;
+      consultingDayRate: number;
+      consultingDays: number;
+      certificationAuditDays: number;
+      certificationDayRate: number;
+      certificationFixedFees: number;
+      internalEffortDays: number;
+      internalDayCost: number;
+    };
+  };
+  progress: { completedPhases: number; totalPhases: number; ratio: number };
+  cost: { external: number; internal: number; total: number };
+  schedule: {
+    elapsedDays: number;
+    remainingDays: number;
+    totalDays: number;
+    durationMonths: number;
+  };
+}

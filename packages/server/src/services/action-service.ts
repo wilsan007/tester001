@@ -251,7 +251,34 @@ export class ActionService {
     validateStepInput(step, input);
 
     const value = input.value ?? null;
-    const outcome = evaluateGuardrails(step, value);
+    const controlId = this.controlIdForStep(action, step);
+    const control = controlId
+      ? this.store.findScoped(this.store.controls, action.tenantId, controlId)
+      : undefined;
+
+    const outcome = evaluateGuardrails(
+      step,
+      value,
+      control
+        ? { min: control.minValue, max: control.maxValue, target: control.targetValue }
+        : null,
+    );
+
+    // Un garde-fou qui référence une borne non configurée ne protège plus rien :
+    // l'écart de paramétrage remonte au responsable qualité.
+    for (const gap of outcome.unresolved) {
+      this.audit.recordIntegrityAlert({
+        tenantId: action.tenantId,
+        actionId: action.id,
+        stepId,
+        guardrailId: gap.guardrailId,
+        observedValue: value,
+        message: {
+          fr: `Le garde-fou « ${gap.guardrailId} » référence ${gap.reference}, non renseigné sur le contrôle de ce site. Il n'a pas pu être évalué.`,
+          en: `Guardrail "${gap.guardrailId}" references ${gap.reference}, which is not set on this site's control. It could not be evaluated.`,
+        },
+      });
+    }
 
     // Un garde-fou exigeant une justification bloque la soumission tant que le
     // texte fourni n'atteint pas la longueur configurée (§4.1.1).
@@ -306,7 +333,7 @@ export class ActionService {
         triggeredGuardrails: submission.triggeredGuardrails,
         justification: input.justification ?? null,
       },
-      controlId: this.controlIdForStep(action, step),
+      controlId,
       correlationId: actor.correlationId,
       supersedesId: existing ? this.latestEvidenceIdForStep(action, stepId) : null,
     });
@@ -418,7 +445,7 @@ export class ActionService {
   private controlIdForStep(action: ActionInstance, step: StepDefinition): string | null {
     if (!step.controlCode) return null;
 
-    const control = this.store.controlByCode(action.tenantId, step.controlCode);
+    const control = this.store.controlByCode(action.tenantId, step.controlCode, action.siteId);
     if (control) return control.id;
 
     // Le contrôle référencé n'est pas configuré chez ce tenant. Bloquer
@@ -432,8 +459,8 @@ export class ActionService {
       guardrailId: 'CONFIG_CONTROL_NOT_FOUND',
       observedValue: step.controlCode,
       message: {
-        fr: `L'étape référence le contrôle « ${step.controlCode} », absent du référentiel de ce site. La preuve est conservée mais n'est rattachée à aucun contrôle.`,
-        en: `The step references control "${step.controlCode}", which is missing from this site's register. The evidence is retained but attached to no control.`,
+        fr: `L'étape référence le contrôle « ${step.controlCode} », non configuré pour ce site. La preuve est conservée mais n'est rattachée à aucun contrôle.`,
+        en: `The step references control "${step.controlCode}", which is not configured for this site. The evidence is retained but attached to no control.`,
       },
     });
     return null;

@@ -18,6 +18,7 @@ interface TestAppOptions {
 async function appWith({ provider }: TestAppOptions) {
   const app = await buildApp({
     logger: false,
+    seed: 'fixture',
     config: { demoPassword: DEMO_PASSWORD, authSecret: 'test-secret', ai: { provider: 'template', model: 'test', timeoutMs: 50 } },
     aiProvider: provider,
   });

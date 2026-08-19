@@ -6,6 +6,7 @@ export const DEMO_PASSWORD = 'demo';
 export async function createTestApp(): Promise<FastifyInstance> {
   const app = await buildApp({
     logger: false,
+    seed: 'fixture',
     config: { demoPassword: DEMO_PASSWORD, authSecret: 'test-secret' },
   });
   await app.ready();

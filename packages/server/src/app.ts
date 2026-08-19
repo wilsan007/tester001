@@ -12,6 +12,7 @@ import { ZodError } from 'zod';
 import { loadConfig, type ServerConfig } from './config.js';
 import { Store } from './db/store.js';
 import { seedStore } from './db/seed.js';
+import { seedImplementationJourneys } from './db/scenarios/index.js';
 import { WorkflowRegistry } from './workflows/registry.js';
 import { PROMPT_TEMPLATES } from './ai/prompt-templates.js';
 import { TokenService } from './auth/token-service.js';
@@ -30,6 +31,7 @@ import { registerNonConformityRoutes } from './routes/nonconformities.js';
 import { registerAuditRoutes } from './routes/audit.js';
 import { registerDashboardRoutes } from './routes/dashboards.js';
 import { registerWorkflowRoutes } from './routes/workflows.js';
+import { registerProgrammeRoutes } from './routes/programme.js';
 
 export interface AppServices {
   config: ServerConfig;
@@ -64,6 +66,14 @@ export function requireUser(request: FastifyRequest): UserProfile {
 
 export interface BuildAppOptions {
   config?: Partial<ServerConfig>;
+  /**
+   * Jeu de données chargé au démarrage.
+   *
+   * `fixture` : deux petits tenants déterministes, utilisés par les tests.
+   * `journeys` : deux entreprises en cours de première certification.
+   * `all` (défaut) : les deux, pour la démonstration.
+   */
+  seed?: 'fixture' | 'journeys' | 'all';
   /** Injection d'un fournisseur IA alternatif (tests, mode hors ligne). */
   aiProvider?: ConstructorParameters<typeof AiDecompositionEngine>[2];
   logger?: boolean;
@@ -86,7 +96,10 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     );
   }
 
-  const store = seedStore(new Store(), registry);
+  const seedMode = options.seed ?? 'all';
+  const store = new Store();
+  if (seedMode !== 'journeys') seedStore(store, registry);
+  if (seedMode !== 'fixture') seedImplementationJourneys(store, registry);
 
   const audit = new AuditService(store);
   const evidence = new EvidenceService(store, audit, registry);
@@ -184,6 +197,9 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     status: 'ok',
     workflows: registry.list().length,
     aiProvider: provider.name,
+    tenants: store.tenants.size,
+    actions: store.actions.size,
+    evidence: store.evidence.size,
   }));
 
   await app.register(
@@ -197,6 +213,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       await registerNonConformityRoutes(api);
       await registerAuditRoutes(api);
       await registerDashboardRoutes(api);
+      await registerProgrammeRoutes(api);
     },
     { prefix: '/api/v1' },
   );

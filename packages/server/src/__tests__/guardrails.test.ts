@@ -49,7 +49,7 @@ describe('Évaluation des garde-fous', () => {
     unit: '°C',
     guardrails: [
       {
-        id: 'TEMP_CRITICAL',
+        id: 'PARAM_ABOVE_MAX',
         condition: 'value > 4',
         action: 'block_and_create_nc',
         ncSeverity: 'critical',
@@ -73,7 +73,7 @@ describe('Évaluation des garde-fous', () => {
 
   it('bloque et crée une non-conformité au-dessus du maximum', () => {
     const outcome = evaluateGuardrails(temperatureStep, '7');
-    expect(outcome.triggered.map((item) => item.id)).toEqual(['TEMP_CRITICAL']);
+    expect(outcome.triggered.map((item) => item.id)).toEqual(['PARAM_ABOVE_MAX']);
     expect(outcome.blocks).toBe(true);
     expect(outcome.createsNonConformity).toBe(true);
   });
@@ -140,5 +140,65 @@ describe('Validation d’une soumission d’étape', () => {
       expect.objectContaining({ code: 'ERR_INVALID_INPUT' }),
     );
     expect(() => validateStepInput(choiceStep, { value: 'pertinent' })).not.toThrow();
+  });
+});
+
+describe('Seuils portés par le contrôle', () => {
+  const parametricStep = step({
+    controlCode: 'CTRL_PARAM_CRITIQUE',
+    guardrails: [
+      {
+        id: 'PARAM_ABOVE_MAX',
+        condition: 'value > control.max',
+        action: 'block_and_create_nc',
+        ncSeverity: 'critical',
+        message: { fr: 'Au-dessus du maximum', en: 'Above maximum' },
+      },
+      {
+        id: 'PARAM_BELOW_MIN',
+        condition: 'value < control.min',
+        action: 'warn',
+        message: { fr: 'Sous le minimum', en: 'Below minimum' },
+      },
+    ],
+  });
+
+  it('applique les bornes de la chambre froide agroalimentaire', () => {
+    const thresholds = { min: 2, max: 4, target: 3 };
+    expect(evaluateGuardrails(parametricStep, '3.2', thresholds).triggered).toEqual([]);
+    expect(
+      evaluateGuardrails(parametricStep, '7', thresholds).triggered.map((item) => item.id),
+    ).toEqual(['PARAM_ABOVE_MAX']);
+  });
+
+  it('applique les bornes d’un bain de traitement de surface, sans réécrire le workflow', () => {
+    // Même étape, même garde-fou : seules les bornes du contrôle changent.
+    const thresholds = { min: 55, max: 65, target: 60 };
+    expect(evaluateGuardrails(parametricStep, '60', thresholds).triggered).toEqual([]);
+    expect(
+      evaluateGuardrails(parametricStep, '72', thresholds).triggered.map((item) => item.id),
+    ).toEqual(['PARAM_ABOVE_MAX']);
+    expect(
+      evaluateGuardrails(parametricStep, '50', thresholds).triggered.map((item) => item.id),
+    ).toEqual(['PARAM_BELOW_MIN']);
+  });
+
+  it('applique les bornes d’une matière injectée', () => {
+    const thresholds = { min: 230, max: 250, target: 240 };
+    expect(evaluateGuardrails(parametricStep, '245', thresholds).triggered).toEqual([]);
+    expect(
+      evaluateGuardrails(parametricStep, '265', thresholds).triggered.map((item) => item.id),
+    ).toEqual(['PARAM_ABOVE_MAX']);
+  });
+
+  it('signale un garde-fou inévaluable plutôt que de le réputer non déclenché', () => {
+    const outcome = evaluateGuardrails(parametricStep, '999', { min: null, max: null, target: null });
+    expect(outcome.triggered).toEqual([]);
+    expect(outcome.blocks).toBe(false);
+    // Le paramétrage manquant est remonté explicitement.
+    expect(outcome.unresolved).toEqual([
+      { guardrailId: 'PARAM_ABOVE_MAX', reference: 'control.max' },
+      { guardrailId: 'PARAM_BELOW_MIN', reference: 'control.min' },
+    ]);
   });
 });

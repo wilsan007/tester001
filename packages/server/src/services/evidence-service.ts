@@ -15,6 +15,26 @@ import type { Store } from '../db/store.js';
 import type { WorkflowRegistry } from '../workflows/registry.js';
 import type { AuditService } from './audit-service.js';
 
+/**
+ * Empreinte canonique d'une preuve.
+ *
+ * Exportée pour que les jeux de données historiques produisent exactement la
+ * même empreinte que le service : une preuve rejouée doit être indiscernable
+ * d'une preuve capturée.
+ */
+export function computeEvidenceChecksum(input: {
+  actionId: string;
+  stepId: string | null;
+  value: string | null;
+  unit: string | null;
+  metadata: Record<string, unknown>;
+  userId: string;
+  capturedAt: string;
+  fileChecksum: string | null;
+}): string {
+  return createHash('sha256').update(JSON.stringify(input)).digest('hex');
+}
+
 export interface CaptureEvidenceInput {
   tenantId: string;
   actionId: string;
@@ -62,7 +82,7 @@ export class EvidenceService {
     capturedAt: string,
     fileChecksum: string | null,
   ): string {
-    const canonical = JSON.stringify({
+    return computeEvidenceChecksum({
       actionId: input.actionId,
       stepId: input.stepId,
       value: input.value ?? null,
@@ -72,7 +92,6 @@ export class EvidenceService {
       capturedAt,
       fileChecksum,
     });
-    return createHash('sha256').update(canonical).digest('hex');
   }
 
   capture(input: CaptureEvidenceInput): Evidence {

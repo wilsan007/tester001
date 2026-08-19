@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type {
+  ImplementationProgramme,
   LocalizedText,
   ActionInstance,
   AiInteractionLog,
@@ -42,6 +43,13 @@ export interface Control {
   tenantId: string;
   code: string;
   name: LocalizedText;
+  /**
+   * Site portant ce contrôle. `null` désigne un contrôle applicable à toute
+   * l'organisation. Un même code peut être instancié sur plusieurs sites avec
+   * des seuils différents : c'est ainsi qu'un workflow unique sert trois
+   * ateliers aux paramètres distincts.
+   */
+  siteId: string | null;
   processId: string | null;
   frequency: string;
   targetValue: number | null;
@@ -106,6 +114,8 @@ export class Store {
   readonly nonConformities = new Map<string, NonConformity>();
   readonly capas = new Map<string, Capa>();
   readonly contextSources = new Map<string, ContextSourceRecord>();
+  /** Programmes de mise en conformité, un par tenant engagé dans une certification. */
+  readonly programmes = new Map<string, ImplementationProgramme>();
 
   readonly auditLog: AuditLogEntry[] = [];
   readonly aiInteractionLog: AiInteractionLog[] = [];
@@ -134,6 +144,10 @@ export class Store {
   /** Retourne la ligne quel que soit son tenant — réservé à la détection d'intrusion. */
   peekAnyTenant<T>(collection: Map<string, T>, id: string): T | undefined {
     return collection.get(id);
+  }
+
+  programmeOf(tenantId: string): ImplementationProgramme | undefined {
+    return [...this.programmes.values()].find((row) => row.tenantId === tenantId);
   }
 
   usersOfTenant(tenantId: string): UserProfile[] {
@@ -171,8 +185,18 @@ export class Store {
     );
   }
 
-  controlByCode(tenantId: string, code: string): Control | undefined {
-    return this.scoped(this.controls, tenantId).find((row) => row.code === code);
+  /**
+   * Contrôle portant ce code pour un site donné.
+   * Le contrôle du site prime sur le contrôle transverse ; à défaut des deux,
+   * rien n'est retourné et l'appelant doit signaler l'écart de paramétrage.
+   */
+  controlByCode(tenantId: string, code: string, siteId?: string | null): Control | undefined {
+    const candidates = this.scoped(this.controls, tenantId).filter((row) => row.code === code);
+    return (
+      (siteId ? candidates.find((row) => row.siteId === siteId) : undefined) ??
+      candidates.find((row) => row.siteId === null) ??
+      (siteId ? undefined : candidates[0])
+    );
   }
 
   requirementByClause(tenantId: string, clause: string): Requirement | undefined {

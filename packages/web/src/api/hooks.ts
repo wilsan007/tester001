@@ -9,6 +9,7 @@ import type {
   EmployeeDashboard,
   GuidanceResponse,
   LoginResponse,
+  ProgrammeResponse,
   QualityDashboard,
   SubmitStepResponse,
   WorkflowsResponse,
@@ -220,5 +221,15 @@ export function useWorkflows() {
     queryKey: ['workflows', locale],
     queryFn: () => apiRequest<WorkflowsResponse>('/workflows', { locale, token }),
     enabled: Boolean(token),
+  });
+}
+
+export function useProgramme() {
+  const { locale, token } = useApiContext();
+  return useQuery({
+    queryKey: ['programme', locale],
+    queryFn: () => apiRequest<ProgrammeResponse>('/programme', { locale, token }),
+    enabled: Boolean(token),
+    retry: false,
   });
 }

@@ -174,8 +174,8 @@ describe('Scénario 2 — Valeur hors limite déclenche un guardrail', () => {
     expect(outOfRange.statusCode).toBe(200);
     const result = outOfRange.json();
 
-    // Alors le guardrail « TEMP_CRITICAL » est déclenché
-    expect(result.triggeredGuardrails).toContain('TEMP_CRITICAL');
+    // Alors le guardrail « PARAM_ABOVE_MAX » est déclenché
+    expect(result.triggeredGuardrails).toContain('PARAM_ABOVE_MAX');
 
     // Et l'action est bloquée
     expect(result.blocked).toBe(true);
@@ -193,7 +193,7 @@ describe('Scénario 2 — Valeur hors limite déclenche un guardrail', () => {
       .json()
       .nonconformities.find((nc: { id: string }) => nc.id === result.createdNonConformityId);
     expect(created.severity).toBe('critical');
-    expect(created.autoCreatedByGuardrail).toBe('TEMP_CRITICAL');
+    expect(created.autoCreatedByGuardrail).toBe('PARAM_ABOVE_MAX');
 
     // Et le Quality Manager est notifié
     expect(created.qualityManagerNotifiedAt).toBeTruthy();

@@ -17,6 +17,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/dashboard', key: 'nav.dashboard' },
   { to: '/quality', key: 'nav.quality', supervisorOnly: true },
   { to: '/audit-readiness', key: 'nav.auditReadiness', supervisorOnly: true },
+  { to: '/programme', key: 'nav.programme', supervisorOnly: true },
   { to: '/workflows', key: 'nav.workflows' },
 ];
 
