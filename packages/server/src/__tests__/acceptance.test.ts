@@ -312,18 +312,39 @@ describe('Scénario 4 — Clôture CAPA sans vérification d’efficacité', () 
     // Et crée une action « Effectiveness Check » avec échéance configurée
     expect(refused.json().details.requiredAction).toBe('Effectiveness Check');
     expect(refused.json().details.waitMonths).toBe(3);
+    expect(refused.json().details.effectivenessDueAt).toBeTruthy();
 
+    // Un refus ne modifie pas l'état de la CAPA : elle reste implémentée, en
+    // attente de la vérification.
     const capas = await app.inject({ method: 'GET', url: '/api/v1/capa', headers });
     const capa = capas.json().capas.find((item: { id: string }) => item.id === capaId);
-    expect(capa.status).toBe('effectiveness_check');
+    expect(capa.status).toBe('implemented');
 
-    // La clôture devient possible une fois l'efficacité démontrée.
-    await app.inject({
+    // Le délai d'attente configuré n'étant pas écoulé, une vérification
+    // immédiate sans justification est refusée.
+    const tooEarly = await app.inject({
       method: 'POST',
       url: `/api/v1/capa/${capaId}/effectiveness-check`,
       headers,
       payload: { currentValue: 0, verdict: 'effective' },
     });
+    expect(tooEarly.statusCode).toBe(409);
+    expect(tooEarly.json().code).toBe('ERR_INVALID_STATE');
+
+    // Motivée, elle est acceptée et la clôture devient possible.
+    const verified = await app.inject({
+      method: 'POST',
+      url: `/api/v1/capa/${capaId}/effectiveness-check`,
+      headers,
+      payload: {
+        currentValue: 0,
+        verdict: 'effective',
+        earlyCheckJustification:
+          "Équipement remplacé et sonde réétalonnée : trois mois de relevés quotidiens sans dépassement rendent la mesure concluante dès maintenant.",
+      },
+    });
+    expect(verified.statusCode).toBe(200);
+
     const closed = await app.inject({
       method: 'POST',
       url: `/api/v1/capa/${capaId}/close`,
@@ -360,11 +381,44 @@ describe('Scénario 4 — Clôture CAPA sans vérification d’efficacité', () 
       })
     ).json().capa.id;
 
-    const reopened = await app.inject({
+    // Le cycle est linéaire : on ne déclare pas inefficace une action qui n'a
+    // été ni planifiée ni implémentée.
+    const premature = await app.inject({
       method: 'POST',
       url: `/api/v1/capa/${capaId}/effectiveness-check`,
       headers,
       payload: { currentValue: 4, verdict: 'not_effective' },
+    });
+    expect(premature.statusCode).toBe(409);
+    expect(premature.json().code).toBe('ERR_INVALID_STATE');
+
+    await app.inject({
+      method: 'POST',
+      url: `/api/v1/capa/${capaId}/root-cause`,
+      headers,
+      payload: {
+        rootCause: 'Encre de marquage non résistante au lavage du bac.',
+        method: 'ishikawa',
+        correctiveAction: "Changer d'encre et vérifier la tenue après trois cycles de lavage.",
+      },
+    });
+    await app.inject({
+      method: 'POST',
+      url: `/api/v1/capa/${capaId}/implemented`,
+      headers,
+      payload: { effectivenessIndicator: 'Étiquettes illisibles par mois', effectivenessBaseline: 6 },
+    });
+
+    const reopened = await app.inject({
+      method: 'POST',
+      url: `/api/v1/capa/${capaId}/effectiveness-check`,
+      headers,
+      payload: {
+        currentValue: 4,
+        verdict: 'not_effective',
+        earlyCheckJustification:
+          "Deux occurrences constatées dès la première semaine : l'inefficacité est établie sans attendre la fin du délai.",
+      },
     });
     expect(reopened.json().capa.status).toBe('reopened');
 

@@ -2,6 +2,7 @@ import {
   DomainError,
   LOCALES,
   STEP_TYPE_CATALOG,
+  isDeleted,
   isSupervisor,
   localize,
   type ActionDefinition,
@@ -66,6 +67,7 @@ export class ActionService {
     const { user } = actor;
     return this.store
       .scoped(this.store.actions, user.tenantId)
+      .filter((action) => !isDeleted(action))
       .filter((action) => action.assignedTo === user.id || isSupervisor(user.role))
       .sort((a, b) => (a.dueAt ?? '').localeCompare(b.dueAt ?? ''));
   }
@@ -80,7 +82,7 @@ export class ActionService {
   loadAction(actor: RequestActor, actionId: string): ActionInstance {
     const { user } = actor;
     const scoped = this.store.findScoped(this.store.actions, user.tenantId, actionId);
-    if (scoped) {
+    if (scoped && !isDeleted(scoped)) {
       if (scoped.assignedTo !== user.id && !isSupervisor(user.role)) {
         throw new DomainError('ERR_FORBIDDEN_ROLE', { actionId });
       }
@@ -103,6 +105,25 @@ export class ActionService {
     }
 
     throw new DomainError('ERR_NOT_FOUND', { actionId });
+  }
+
+  /**
+   * Une action soumise ou approuvée est close pour la saisie.
+   *
+   * Sans cette garde, une preuve pourrait être ajoutée après l'approbation,
+   * c'est-à-dire après la décision qu'elle est censée fonder.
+   */
+  assertOpenForEvidence(action: ActionInstance): void {
+    if (action.status === 'submitted' || action.status === 'approved') {
+      throw new DomainError('ERR_INVALID_STATE', {
+        actionId: action.id,
+        status: action.status,
+        reason: {
+          fr: "L'action est close : aucune preuve ne peut plus y être ajoutée.",
+          en: 'The action is closed: no further evidence can be added.',
+        },
+      });
+    }
   }
 
   detail(actor: RequestActor, actionId: string): ActionDetail {
@@ -180,6 +201,30 @@ export class ActionService {
     if (action.status === 'submitted' || action.status === 'approved') {
       throw new DomainError('ERR_INVALID_STATE', { status: action.status });
     }
+
+    // Action bloquée : seule l'étape qui a déclenché le garde-fou peut être
+    // resoumise, pour corriger la valeur fautive. Poursuivre les autres étapes
+    // reviendrait à contourner le blocage plutôt qu'à le traiter.
+    if (action.status === 'blocked') {
+      const blockingStepIds = this.store
+        .submissionsForAction(action.tenantId, action.id)
+        .filter((submission) => submission.triggeredGuardrails.length > 0)
+        .map((submission) => submission.stepId);
+
+      if (!blockingStepIds.includes(stepId)) {
+        throw new DomainError('ERR_GUARDRAIL_VIOLATION', {
+          actionId,
+          stepId,
+          blockedReason: action.blockedReason,
+          blockingStepIds,
+          reason: {
+            fr: "L'action est bloquée : corrigez l'étape en cause ou faites traiter l'exception.",
+            en: 'The action is blocked: correct the offending step or have the exception handled.',
+          },
+        });
+      }
+    }
+
     if (action.assignedTo !== actor.user.id) {
       throw new DomainError('ERR_FORBIDDEN_ROLE', {
         reason: {
@@ -261,7 +306,7 @@ export class ActionService {
         triggeredGuardrails: submission.triggeredGuardrails,
         justification: input.justification ?? null,
       },
-      controlId: this.controlIdForStep(action.tenantId, step),
+      controlId: this.controlIdForStep(action, step),
       correlationId: actor.correlationId,
       supersedesId: existing ? this.latestEvidenceIdForStep(action, stepId) : null,
     });
@@ -308,6 +353,21 @@ export class ActionService {
         fr: 'Garde-fou déclenché',
         en: 'Guardrail triggered',
       });
+    } else if (action.status === 'blocked') {
+      // La valeur corrigée ne déclenche plus rien : le blocage tombe de
+      // lui-même s'il ne reste aucune autre étape en infraction.
+      const stillBlocking = this.store
+        .submissionsForAction(action.tenantId, action.id)
+        .some(
+          (item) =>
+            item.stepId !== stepId &&
+            item.triggeredGuardrails.length > 0 &&
+            this.blocksAction(action, item.stepId, item.triggeredGuardrails),
+        );
+      if (!stillBlocking) {
+        action.status = 'in_progress';
+        action.blockedReason = null;
+      }
     } else if (action.status === 'assigned') {
       action.status = 'in_progress';
       action.startedAt ??= now;
@@ -347,11 +407,53 @@ export class ActionService {
     return candidates.at(-1)?.id ?? null;
   }
 
-  /** Rattache l'étape au contrôle qui porte ses seuils, s'il en existe un. */
-  private controlIdForStep(tenantId: string, step: StepDefinition): string | null {
-    const sources = step.aiGuidance.contextSources;
-    if (!sources.includes('control_thresholds')) return null;
-    return this.store.scoped(this.store.controls, tenantId)[0]?.id ?? null;
+  /**
+   * Rattache l'étape au contrôle qui porte ses seuils.
+   *
+   * Le rattachement est déclaré dans la définition du workflow (`controlCode`).
+   * Le deviner à partir du premier contrôle du tenant produirait des preuves
+   * pointant vers le mauvais contrôle dès qu'une organisation en possède
+   * plusieurs — une erreur invisible jusqu'à l'audit.
+   */
+  private controlIdForStep(action: ActionInstance, step: StepDefinition): string | null {
+    if (!step.controlCode) return null;
+
+    const control = this.store.controlByCode(action.tenantId, step.controlCode);
+    if (control) return control.id;
+
+    // Le contrôle référencé n'est pas configuré chez ce tenant. Bloquer
+    // l'employé pour un défaut de paramétrage serait injustifiable : on laisse
+    // l'exécution se poursuivre, la preuve reste valide, et l'écart remonte au
+    // responsable qualité qui, lui, peut le corriger.
+    this.audit.recordIntegrityAlert({
+      tenantId: action.tenantId,
+      actionId: action.id,
+      stepId: step.stepId,
+      guardrailId: 'CONFIG_CONTROL_NOT_FOUND',
+      observedValue: step.controlCode,
+      message: {
+        fr: `L'étape référence le contrôle « ${step.controlCode} », absent du référentiel de ce site. La preuve est conservée mais n'est rattachée à aucun contrôle.`,
+        en: `The step references control "${step.controlCode}", which is missing from this site's register. The evidence is retained but attached to no control.`,
+      },
+    });
+    return null;
+  }
+
+  /** Un garde-fou encore actif sur une étape déjà soumise bloque-t-il l'action ? */
+  private blocksAction(
+    action: ActionInstance,
+    stepId: string,
+    triggeredGuardrailIds: string[],
+  ): boolean {
+    const resolved = this.registry.resolveStep(action.workflowId, action.actionDefinitionId, stepId);
+    if (!resolved) return false;
+    return resolved.step.guardrails.some(
+      (guardrail) =>
+        triggeredGuardrailIds.includes(guardrail.id) &&
+        (guardrail.action === 'block' ||
+          guardrail.action === 'block_and_create_nc' ||
+          guardrail.action === 'require_client_authorization'),
+    );
   }
 
   /** Soumission finale de l'action : toutes les étapes obligatoires sont requises. */

@@ -123,3 +123,21 @@ export function computeRetainUntil(category: RetentionCategory, startIso: string
   end.setUTCMonth(end.getUTCMonth() + rule.minimumMonths);
   return end.toISOString();
 }
+
+/**
+ * Recalcule la fin de rétention lorsque l'objet parent est clôturé.
+ *
+ * Plusieurs catégories courent « après clôture » (§6.2) : une preuve CAPA se
+ * conserve trois ans après la clôture de la CAPA, pas après sa capture. Tant que
+ * la clôture n'a pas eu lieu, la date calculée à la capture sert de plancher ;
+ * la clôture ne peut que repousser l'échéance, jamais la rapprocher.
+ */
+export function retainUntilAfterClosure(
+  category: RetentionCategory,
+  currentRetainUntil: string,
+  closureIso: string,
+): string {
+  if (!RETENTION_RULES[category].startsAtClosure) return currentRetainUntil;
+  const fromClosure = computeRetainUntil(category, closureIso);
+  return fromClosure > currentRetainUntil ? fromClosure : currentRetainUntil;
+}

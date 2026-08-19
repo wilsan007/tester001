@@ -79,9 +79,9 @@ sur des fonctionnalités.
 | 1 | Tenant isolation | ✅ | RLS `0003_rls_policies.sql` + `Store.findScoped` ; accès inter-tenant → 403 + `security_alert`, testé |
 | 2 | Approbation humaine des décisions critiques | ✅ | Étape `approval`, règle R4 (brouillon IA), clôture CAPA |
 | 3 | Audit trail immuable | ✅ | Règles SQL `DO INSTEAD NOTHING`, aucune méthode de modification exposée |
-| 4 | Objets contrôlés versionnés | ⚠️ | `workflow_definitions` et `evidence` versionnés ; **documents, procédures, exigences non versionnés** (entités absentes) |
+| 4 | Objets contrôlés versionnés | ⚠️ | `workflow_definitions` et `evidence` versionnés, chaîne de supersession vérifiée ; **documents, procédures, exigences non versionnés** (entités absentes) |
 | 5 | Provenance de la preuve | ✅ | Checksum, auteur, appareil, horodatage UTC + local, source |
-| 6 | Pas d'écrasement silencieux | ✅ | Chaîne `supersedes_id`, suppression logique uniquement |
+| 6 | Pas d'écrasement silencieux | ✅ | Chaîne `supersedes_id` restreinte à la même action, suppression logique motivée et attribuée |
 | 7 | Pas d'exigence réglementaire inventée | ✅ | Règle R2 appliquée après génération, testée contre un fournisseur malveillant |
 | 8 | Pas de fausse complétion forcée | ✅ | Étapes obligatoires contrôlées, blocage sur garde-fou |
 | 9 | Gestion des exceptions | ⚠️ | `/actions/:id/exception` existe mais c'est un **déblocage par le superviseur** ; le « Je ne peux pas effectuer cette action » de l'employé avec taxonomie de motifs (§16, §37) **n'existe pas** |
@@ -195,25 +195,26 @@ en une heure, le #20 demande le moteur de graphe de dépendances.
 
 ## 8. Limitations connues du code livré
 
-Points que l'audit doit signaler sans attendre qu'on les découvre :
+Une revue de logique métier menée après cet audit a corrigé 20 défauts —
+autorisations, machines à états, suppression, traçabilité, intégrité. Le détail
+figure dans [`REVUE-LOGIQUE-METIER.md`](REVUE-LOGIQUE-METIER.md). Les points
+ci-dessous sont ceux qui **restent** ouverts :
 
 1. **Persistance en mémoire.** Le serveur redémarre vide. Les migrations SQL sont
    écrites mais aucun adaptateur PostgreSQL n'est branché.
-2. **Rattachement contrôle → étape approximatif.** `controlIdForStep` retourne le
-   *premier* contrôle du tenant dès qu'une étape déclare `control_thresholds`
-   (`action-service.ts:351`). Correct avec un contrôle, faux avec plusieurs.
-3. **Authentification de développement.** Jetons HMAC signés localement, mot de
+2. **Authentification de développement.** Jetons HMAC signés localement, mot de
    passe partagé. Isolé derrière `TokenService`, mais ce n'est pas de la
    production.
-4. **Pas de suppression logique généralisée.** Seules les preuves ont un cycle
-   `superseded` ; `deleted_at` / `deleted_by` / `deletion_reason` (§2.4) n'existent
-   sur aucune table.
-5. **Audit log allégé.** Il manque `entity_version`, `before_snapshot`,
-   `after_snapshot`, `reason`, `user_agent` du schéma §65.
-6. **Aucun test de sécurité au-delà de l'isolation tenant.** IDOR couvert ;
-   injection, XSS, CSRF, rate limiting, autorisation de téléchargement (§67)
-   non testés.
-7. **`departments` et `devices` créées mais inexploitées.**
+3. **Génération des références.** `NC-2026-001` est calculée en comptant les
+   lignes existantes : correct en mono-processus, à remplacer par une séquence
+   côté base lors du portage PostgreSQL.
+4. **Aucun test de sécurité au-delà de l'isolation tenant.** IDOR et cloisonnement
+   des preuves couverts ; injection, XSS, CSRF, rate limiting (§67) non testés.
+5. **`departments` et `devices` créées mais inexploitées.**
+
+Corrigés depuis : rattachement d'une preuve à son contrôle (déclaré et non plus
+deviné), suppression logique avec auteur et motif sur les quatre objets
+critiques, journal d'audit portant version, instantanés et motif.
 
 ---
 

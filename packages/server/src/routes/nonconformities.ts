@@ -27,6 +27,8 @@ const implementedSchema = z.object({
 const effectivenessSchema = z.object({
   currentValue: z.number(),
   verdict: z.enum(['effective', 'not_effective']),
+  /** Requise lorsque la vérification intervient avant la fin du délai d'attente. */
+  earlyCheckJustification: z.string().nullable().optional(),
 });
 
 export async function registerNonConformityRoutes(app: FastifyInstance): Promise<void> {
@@ -60,9 +62,8 @@ export async function registerNonConformityRoutes(app: FastifyInstance): Promise
       .parse(request.body ?? {});
 
     const capa = nonConformities.openCapa({
-      tenantId: user.tenantId,
+      user,
       nonConformityId: request.params.id,
-      ownerId: user.id,
       immediateReaction: body.immediateReaction ?? null,
       correlationId: request.correlationId,
     });
@@ -79,9 +80,8 @@ export async function registerNonConformityRoutes(app: FastifyInstance): Promise
     const body = rootCauseSchema.parse(request.body ?? {});
     return reply.send({
       capa: nonConformities.recordRootCause({
-        tenantId: user.tenantId,
+        user,
         capaId: request.params.id,
-        userId: user.id,
         correlationId: request.correlationId,
         ...body,
       }),
@@ -93,9 +93,8 @@ export async function registerNonConformityRoutes(app: FastifyInstance): Promise
     const body = implementedSchema.parse(request.body ?? {});
     return reply.send({
       capa: nonConformities.markImplemented({
-        tenantId: user.tenantId,
+        user,
         capaId: request.params.id,
-        userId: user.id,
         correlationId: request.correlationId,
         ...body,
       }),
@@ -110,9 +109,8 @@ export async function registerNonConformityRoutes(app: FastifyInstance): Promise
       const body = effectivenessSchema.parse(request.body ?? {});
       return reply.send({
         capa: nonConformities.recordEffectivenessCheck({
-          tenantId: user.tenantId,
+          user,
           capaId: request.params.id,
-          userId: user.id,
           correlationId: request.correlationId,
           ...body,
         }),
@@ -124,9 +122,8 @@ export async function registerNonConformityRoutes(app: FastifyInstance): Promise
     const user = requireUser(request);
     return reply.send({
       capa: nonConformities.closeCapa({
-        tenantId: user.tenantId,
+        user,
         capaId: request.params.id,
-        userId: user.id,
         correlationId: request.correlationId,
       }),
     });

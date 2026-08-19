@@ -24,6 +24,7 @@ export async function registerEvidenceRoutes(app: FastifyInstance): Promise<void
     // Passe par le service d'actions afin d'appliquer l'isolation tenant avant
     // toute écriture de preuve.
     const action = actions.loadAction(actor, body.actionId);
+    actions.assertOpenForEvidence(action);
 
     const captured = evidence.capture({
       tenantId: action.tenantId,
@@ -45,10 +46,18 @@ export async function registerEvidenceRoutes(app: FastifyInstance): Promise<void
 
   app.get<{ Params: { id: string } }>('/evidence/:id', async (request, reply) => {
     const user = requireUser(request);
-    const found = evidence.get(user.tenantId, request.params.id);
+    const found = evidence.get(user, request.params.id);
     return reply.send({
       evidence: found,
       retention: RETENTION_RULES[found.retentionCategory as keyof typeof RETENTION_RULES] ?? null,
+    });
+  });
+
+  /** Validation d'une preuve par la supervision. */
+  app.post<{ Params: { id: string } }>('/evidence/:id/validate', async (request, reply) => {
+    const user = requireUser(request);
+    return reply.send({
+      evidence: evidence.validate(user, request.params.id, request.correlationId),
     });
   });
 
@@ -58,18 +67,26 @@ export async function registerEvidenceRoutes(app: FastifyInstance): Promise<void
    */
   app.get<{ Params: { id: string } }>('/evidence/:id/trace', async (request, reply) => {
     const user = requireUser(request);
-    return reply.send({ trace: evidence.trace(user.tenantId, request.params.id) });
+    return reply.send({ trace: evidence.trace(user, request.params.id) });
   });
 
-  /** Suppression logique uniquement : la preuve reste auditable. */
+  /**
+   * Suppression logique uniquement : la preuve reste auditable, avec l'auteur
+   * du retrait et son motif (§2.4).
+   */
   app.delete<{ Params: { id: string } }>('/evidence/:id', async (request, reply) => {
     const user = requireUser(request);
-    const result = evidence.softDelete(
-      user.tenantId,
-      request.params.id,
-      user.id,
-      request.correlationId,
-    );
-    return reply.send({ evidence: result });
+    const body = z
+      .object({ reason: z.string().min(1) })
+      .parse(request.body ?? {});
+
+    return reply.send({
+      evidence: evidence.softDelete({
+        user,
+        evidenceId: request.params.id,
+        reason: body.reason,
+        correlationId: request.correlationId,
+      }),
+    });
   });
 }

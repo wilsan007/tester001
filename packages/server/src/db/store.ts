@@ -146,7 +146,19 @@ export class Store {
       .sort((a, b) => a.submittedAt.localeCompare(b.submittedAt));
   }
 
+  /**
+   * Preuves vivantes d'une action, dans l'ordre de capture.
+   * Les preuves supprimées logiquement en sont exclues : elles ne doivent ni
+   * s'afficher, ni être chaînées comme version précédente (§2.4).
+   */
   evidenceForAction(tenantId: string, actionId: string): Evidence[] {
+    return this.evidenceForActionIncludingDeleted(tenantId, actionId).filter(
+      (row) => row.deletedAt === null,
+    );
+  }
+
+  /** Variante destinée à l'audit, qui doit voir ce qui a été retiré. */
+  evidenceForActionIncludingDeleted(tenantId: string, actionId: string): Evidence[] {
     return this.scoped(this.evidence, tenantId)
       .filter((row) => row.actionId === actionId)
       .sort((a, b) => a.capturedAt.localeCompare(b.capturedAt));

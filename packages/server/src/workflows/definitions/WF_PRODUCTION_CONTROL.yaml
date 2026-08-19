@@ -55,6 +55,9 @@ actions:
           en: Read the displayed temperature before starting the line.
         step_type: number_input
         unit: "°C"
+        # Rattachement explicite au contrôle portant les seuils : la preuve
+        # produite pointe vers lui, et l'IA lit ses valeurs sans les inventer.
+        control_code: CTRL_TEMP_CHAMBRE_FROIDE
         required: true
         validation_rule: range:-5..10
         evidence_requirement: value

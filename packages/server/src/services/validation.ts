@@ -112,7 +112,9 @@ export function validateStepInput(step: StepDefinition, input: StepInput): void 
   const value = input.value ?? null;
   const hasValue = value !== null && value.trim().length > 0;
 
-  if (descriptor.expectsFile && !input.fileId) {
+  // Une étape facultative reste facultative : n'exiger la pièce jointe que
+  // lorsque le workflow déclare l'étape obligatoire.
+  if (descriptor.expectsFile && step.required && !input.fileId) {
     throw new DomainError('ERR_REQUIRED_EVIDENCE_MISSING', {
       stepId: step.stepId,
       expected: descriptor.evidenceProduced,

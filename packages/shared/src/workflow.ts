@@ -84,6 +84,14 @@ export const stepDefinitionSchema = z.object({
   choiceLabels: z.record(z.string(), localizedTextSchema).optional(),
   /** Unité affichée pour `number_input` / `sensor_value`. */
   unit: z.string().optional(),
+  /**
+   * Code du contrôle opérationnel portant les seuils de cette étape.
+   *
+   * Le rattachement est déclaré par le responsable qualité, jamais deviné : une
+   * preuve doit pointer vers le contrôle qu'elle démontre, y compris lorsque le
+   * tenant en possède plusieurs.
+   */
+  controlCode: z.string().min(1).optional(),
   validationRule: validationRuleSchema.optional(),
   evidenceRequirement: evidenceRequirementSchema.default('none'),
   guardrails: z.array(guardrailSchema).default([]),

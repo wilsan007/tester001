@@ -78,6 +78,8 @@ export async function registerActionRoutes(app: FastifyInstance): Promise<void> 
         .parse(request.body ?? {});
 
       const action = actions.loadAction(actor, request.params.id);
+      actions.assertOpenForEvidence(action);
+
       const evidence = app.services.evidence.capture({
         tenantId: action.tenantId,
         actionId: action.id,

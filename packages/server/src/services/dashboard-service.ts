@@ -110,7 +110,7 @@ export class DashboardService {
       const clauseActions = actions.filter((action) => action.clause === clause);
       const approved = clauseActions.filter((action) => action.status === 'approved').length;
       const clauseEvidence = evidence.filter((item) => {
-        const action = this.store.actions.get(item.actionId);
+        const action = this.store.findScoped(this.store.actions, user.tenantId, item.actionId);
         return action?.clause === clause;
       });
 

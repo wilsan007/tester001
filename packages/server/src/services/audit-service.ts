@@ -8,6 +8,13 @@ export interface AuditEvent {
   eventType: string;
   objectType: string;
   objectId: string;
+  /** Version de l'objet au moment de l'événement (§65). */
+  entityVersion?: number | null;
+  /** Instantanés avant / après pour les événements qui modifient un objet. */
+  before?: Record<string, unknown> | null;
+  after?: Record<string, unknown> | null;
+  /** Motif saisi par l'utilisateur, lorsque l'opération en exige un. */
+  reason?: string | null;
   payload?: Record<string, unknown>;
 }
 
@@ -31,6 +38,10 @@ export class AuditService {
       eventType: event.eventType,
       objectType: event.objectType,
       objectId: event.objectId,
+      entityVersion: event.entityVersion ?? null,
+      before: event.before ?? null,
+      after: event.after ?? null,
+      reason: event.reason ?? null,
       payload: event.payload ?? {},
     };
     this.store.auditLog.push(entry);

@@ -58,6 +58,7 @@ export const SEEDED = {
   productionControlDemo: '11111111-1111-4111-8111-11111111aa01',
   contextAnalysisDemo: '11111111-1111-4111-8111-11111111aa02',
   riskDemo: '11111111-1111-4111-8111-11111111aa04',
+  leadershipDemo: '11111111-1111-4111-8111-11111111aa03',
   productionControlBeta: '22222222-2222-4222-8222-22222222aa01',
 } as const;
 

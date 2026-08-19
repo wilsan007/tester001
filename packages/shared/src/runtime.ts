@@ -19,6 +19,24 @@ export const evidenceStatusSchema = z.enum(['pending', 'validated', 'rejected', 
 export const EVIDENCE_STATUSES = evidenceStatusSchema.options;
 export type EvidenceStatus = z.infer<typeof evidenceStatusSchema>;
 
+/**
+ * Suppression logique — §2.4 du cahier des charges.
+ *
+ * Les objets qualité critiques ne sont jamais supprimés physiquement : ils
+ * portent la trace de qui les a retirés, quand et pourquoi. Une lecture qui
+ * ignore ces champs exposerait des données retirées du système.
+ */
+export interface SoftDeletable {
+  deletedAt: string | null;
+  deletedBy: string | null;
+  deletionReason: string | null;
+}
+
+/** Un objet supprimé logiquement est invisible pour toute lecture métier. */
+export function isDeleted(row: SoftDeletable): boolean {
+  return row.deletedAt !== null;
+}
+
 export interface UserProfile {
   id: string;
   tenantId: string;
@@ -30,7 +48,7 @@ export interface UserProfile {
 }
 
 /** Instance d'exécution d'une action de workflow, propre à un tenant. */
-export interface ActionInstance {
+export interface ActionInstance extends SoftDeletable {
   id: string;
   tenantId: string;
   workflowId: string;
@@ -72,7 +90,7 @@ export interface StepSubmission {
 }
 
 /** Preuve — reflet applicatif de la table `evidence` (§6.1). */
-export interface Evidence {
+export interface Evidence extends SoftDeletable {
   id: string;
   tenantId: string;
   actionId: string;
@@ -113,7 +131,15 @@ export interface EvidenceTrace {
   };
   when: { capturedAtUtc: string; capturedAtLocal: string; timezone: string };
   where: { deviceId: string | null; siteId: string; gps: { lat: number; lng: number } | null };
-  why: { clause: string; requirementId: string | null; controlId: string | null };
+  why: {
+    clause: string;
+    requirementId: string | null;
+    /** Reformulation opérationnelle interne de l'exigence couverte. */
+    requirement: LocalizedText | null;
+    controlId: string | null;
+    /** Code du contrôle portant les seuils, lisible par un auditeur. */
+    controlCode: string | null;
+  };
   whichVersion: { workflowVersion: number; evidenceVersion: number };
   whichObject: { processId: string | null; siteId: string; departmentId: string | null };
   whichEvidence: { evidenceId: string; checksum: string | null; fileId: string | null };
@@ -128,6 +154,13 @@ export interface AuditLogEntry {
   eventType: string;
   objectType: string;
   objectId: string;
+  /** Version de l'objet au moment de l'événement (§65). */
+  entityVersion: number | null;
+  /** État avant / après, pour les événements qui modifient un objet (§65). */
+  before: Record<string, unknown> | null;
+  after: Record<string, unknown> | null;
+  /** Motif saisi par l'utilisateur, lorsque l'opération en exige un. */
+  reason: string | null;
   payload: Record<string, unknown>;
 }
 
@@ -138,7 +171,7 @@ export type NcSeverity = z.infer<typeof ncSeveritySchema>;
 export const NC_STATUSES = ['open', 'contained', 'under_investigation', 'capa_open', 'closed'] as const;
 export type NcStatus = (typeof NC_STATUSES)[number];
 
-export interface NonConformity {
+export interface NonConformity extends SoftDeletable {
   id: string;
   tenantId: string;
   reference: string;
@@ -167,7 +200,7 @@ export const CAPA_STATUSES = [
 ] as const;
 export type CapaStatus = (typeof CAPA_STATUSES)[number];
 
-export interface Capa {
+export interface Capa extends SoftDeletable {
   id: string;
   tenantId: string;
   reference: string;
@@ -182,6 +215,10 @@ export interface Capa {
   dueAt: string | null;
   /** Délai d'attente avant vérification d'efficacité, en mois (configuré par tenant). */
   effectivenessWaitMonths: number;
+  /** Date d'implémentation : point de départ du délai d'attente (§23). */
+  implementedAt: string | null;
+  /** Date à partir de laquelle la vérification d'efficacité est exigible. */
+  effectivenessDueAt: string | null;
   effectivenessIndicator: string | null;
   effectivenessBaseline: number | null;
   effectivenessCurrent: number | null;

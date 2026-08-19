@@ -126,6 +126,23 @@ export function seedStore(store: Store, registry: WorkflowRegistry): Store {
     requirementIds: [requirementIds['8.5']!, requirementIds['8.7']!],
   });
 
+  // Le tenant Beta exécute le même workflow de production : il lui faut son
+  // propre contrôle, avec ses propres seuils.
+  const betaControlId = '22222222-2222-4222-8222-2222222222e1';
+  store.controls.set(betaControlId, {
+    id: betaControlId,
+    tenantId: BETA_TENANT_ID,
+    code: 'CTRL_TEMP_CHAMBRE_FROIDE',
+    name: { fr: 'Température de la chambre froide', en: 'Cold room temperature' },
+    processId: null,
+    frequency: 'per_batch',
+    targetValue: 3,
+    minValue: 2,
+    maxValue: 4,
+    unit: '°C',
+    requirementIds: [],
+  });
+
   // --- Sources de contexte pour le RAG tenant-scopé --------------------------
   const contextSeeds: Array<[string, string, string, string]> = [
     ['organization_chart', 'ORG-2026',
@@ -290,6 +307,9 @@ export function seedStore(store: Store, registry: WorkflowRegistry): Store {
       blockedReason: null,
       createdAt: now(),
       updatedAt: now(),
+      deletedAt: null,
+      deletedBy: null,
+      deletionReason: null,
     };
     store.actions.set(instance.id, instance);
   }

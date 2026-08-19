@@ -23,7 +23,7 @@ export async function registerAuditRoutes(app: FastifyInstance): Promise<void> {
     '/audit-log/trace/:evidenceId',
     async (request, reply) => {
       const user = requireUser(request);
-      const trace = evidence.trace(user.tenantId, request.params.evidenceId);
+      const trace = evidence.trace(user, request.params.evidenceId);
       const entries = audit.list(user.tenantId, { objectId: request.params.evidenceId });
       return reply.send({ trace, entries });
     },

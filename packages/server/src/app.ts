@@ -90,7 +90,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
 
   const audit = new AuditService(store);
   const evidence = new EvidenceService(store, audit, registry);
-  const nonConformities = new NonConformityService(store, audit);
+  const nonConformities = new NonConformityService(store, audit, evidence);
   const actions = new ActionService(store, registry, audit, evidence, nonConformities);
   const provider = options.aiProvider ?? (await resolveProvider(config));
   const ai = new AiDecompositionEngine(store, registry, provider, {
